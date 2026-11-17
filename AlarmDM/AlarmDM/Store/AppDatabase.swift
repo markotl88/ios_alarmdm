@@ -74,9 +74,24 @@ final class AppDatabase {
     ///
     /// It belongs in the release notes for the version that ships this.
     ///
-    /// The iCloud container these devices share. One for both bundle ids, so
-    /// a debug build on the phone and a release build on the Mac are looking
-    /// at the same records - which is the only way to watch syncing work.
+    /// The iCloud container these devices share. One identifier for both
+    /// bundle ids, so the debug build and the release build name the same
+    /// container.
+    ///
+    /// Naming it is not sharing it. Every container exists twice - a
+    /// Development database and a Production one - and which of the two a
+    /// build talks to is decided by how it was signed, not by anything here.
+    /// A build run from Xcode gets Development; a build that came from
+    /// TestFlight or the App Store gets Production. The two share nothing but
+    /// this string, so a debug build on the phone and a store build on the Mac
+    /// can be signed in to the same iCloud account, export without a single
+    /// error, and never once see each other. To watch syncing work, both
+    /// devices have to be running builds of the same kind.
+    ///
+    /// Production also has to be told the schema. Record types are created on
+    /// demand in Development and never in Production, where they only appear
+    /// when the schema is deployed from the CloudKit console. Until it is, a
+    /// store build exports into a database that has nowhere to put the records.
     static let cloudContainer = "iCloud.com.msorg.daskoimladja"
 
     /// What a person made: bookmarks, favourites, how far they got. Small,
@@ -138,13 +153,11 @@ final class AppDatabase {
 
         observeRemoteChanges()
 
-        #if DEBUG
         if syncing { describeAccount() }
-        #endif
     }
 
-    #if DEBUG
-    /// Which iCloud account this device is syncing as.
+    /// Which iCloud account this device is syncing as, and which of the two
+    /// databases it is syncing to.
     ///
     /// Two devices exporting happily and neither ever seeing the other is
     /// exactly what two different accounts look like: each writes to its own
@@ -171,8 +184,27 @@ final class AppDatabase {
         container.fetchUserRecordID { id, error in
             AppLog.write(.sync, "icloud user: \(id?.recordName ?? "none")\(error.map { " - \($0.localizedDescription)" } ?? "")")
         }
+
+        AppLog.write(.sync, "icloud container: \(AppDatabase.cloudContainer), "
+            + "bundle: \(Bundle.main.bundleIdentifier ?? "-"), database: \(Self.likelyDatabase)")
     }
-    #endif
+
+    /// Which of the container's two databases this build is talking to.
+    ///
+    /// Nothing reports it, so this reads the nearest honest proxy: a build
+    /// that arrived through the store has a receipt beside it and syncs to
+    /// Production, a build run from Xcode has none and syncs to Development.
+    /// It is a reading of the installation, not of the entitlement, so it says
+    /// "looks like" rather than claiming to know.
+    private static var likelyDatabase: String {
+        guard let receipt = Bundle.main.appStoreReceiptURL,
+              FileManager.default.fileExists(atPath: receipt.path) else {
+            return "looks like Development (no store receipt)"
+        }
+        return receipt.lastPathComponent == "sandboxReceipt"
+            ? "looks like Production (TestFlight)"
+            : "looks like Production (App Store)"
+    }
 
     #if DEBUG
     /// Everything this app has ever stored, gone - the rows on this device and
@@ -257,11 +289,15 @@ final class AppDatabase {
             self.storeChanged.send()
         })
 
-        #if DEBUG
         // Syncing is otherwise completely silent, which makes "it did not
         // arrive" impossible to tell apart from "it has not arrived yet" and
         // from "it was refused". Every import and export announces itself
         // here, with whatever went wrong when something did.
+        //
+        // Not debug-only. The builds that fail to sync are the ones nobody can
+        // attach a cable to - a release build on a Mac, a TestFlight build in
+        // a car - and a line in the log the app can hand over is the only
+        // account of it anyone will ever get.
         observers.append(NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification,
             object: nil,
@@ -289,7 +325,6 @@ final class AppDatabase {
                 AppLog.write(.sync, "cloud \(kind) failed: \(event.error?.localizedDescription ?? "-")")
             }
         })
-        #endif
     }
 
     /// Two stores in one container: a context reaches both, and which one a
