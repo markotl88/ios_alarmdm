@@ -291,8 +291,16 @@ final class RadioCaster: ObservableObject {
         }
     }
 
+    /// Pause, unconditionally, rather than toggling on isPlaying.
+    ///
+    /// toggle() is not a pause: reached while the engine reports anything
+    /// other than playing - mid-buffer, between the asking and the answer -
+    /// it starts playing instead, and the handover then leaves both the phone
+    /// and the radio going. pause() on an engine that is already quiet does
+    /// nothing, which is the behaviour this wants.
     private func pauseHere() {
-        if engine.isPlaying { engine.toggle() }
+        AppLog.write(.radio, "pausing here, engine was playing: \(engine.isPlaying)")
+        engine.pause()
     }
 
     /// What the radio can fetch for itself. A downloaded episode is a file on

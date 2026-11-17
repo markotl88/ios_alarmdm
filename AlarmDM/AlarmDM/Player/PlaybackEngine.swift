@@ -180,6 +180,10 @@ protocol PlaybackEngineType: AnyObject {
 
     func play(_ source: PlaybackSource, startingAt position: TimeInterval?)
     func toggle()
+    /// Stop the sound and keep everything else: what is open, where it stands,
+    /// and the bar at the bottom. Unlike toggle(), it means one thing - a
+    /// toggle reached while nothing is playing starts playing.
+    func pause()
     func stop()
     func seek(to time: TimeInterval, completion: (() -> Void)?)
     /// Seeks, and calls back only if this very move is the one that lands.
