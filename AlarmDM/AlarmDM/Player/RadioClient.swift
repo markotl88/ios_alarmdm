@@ -230,6 +230,17 @@ final class RadioCaster: ObservableObject {
     private let settings: AppSettings
     private let engine: PlaybackEngineType
     private let episodes: PodcastRepository
+    private let defaults: UserDefaults
+
+    /// The handover outlives the app. An episode runs for hours and the radio
+    /// goes on playing it whether or not anything here is open - so what was
+    /// handed over is written down, and checked against the radio on the next
+    /// launch. Not a preference, so not in AppSettings: it is where a listen
+    /// currently is, the same kind of thing as the player's own restore slot.
+    private enum Remembered {
+        static let url = "radioHandedOverURL"
+        static let episode = "radioHandedOverEpisode"
+    }
 
     /// The episode the radio is playing on our behalf, while it still is.
     /// Only episodes: the live stream has no position to follow.
@@ -247,10 +258,12 @@ final class RadioCaster: ObservableObject {
 
     init(settings: AppSettings = .shared,
          engine: PlaybackEngineType = PlaybackEngine.shared,
-         episodes: PodcastRepository = .shared) {
+         episodes: PodcastRepository = .shared,
+         defaults: UserDefaults = .standard) {
         self.settings = settings
         self.engine = engine
         self.episodes = episodes
+        self.defaults = defaults
 
         // Handing an episode over is usually followed by putting the phone
         // down, and a timer in a suspended app does not fire - so the first
@@ -301,6 +314,52 @@ final class RadioCaster: ObservableObject {
 
     func send(_ podcast: Podcast) {
         send(.podcast(podcast))
+    }
+
+    /// Pick up a handover left running by an earlier launch.
+    ///
+    /// Called once at startup, from the app delegate rather than from a
+    /// screen: an episode handed to the radio goes on playing while the app is
+    /// closed, and how far it got has to be written down whether or not
+    /// anybody opens the player afterwards.
+    ///
+    /// Nothing is believed until the radio confirms it. It may have been
+    /// switched off, switched to one of its own stations, handed something
+    /// else by another phone, or be on a network this one cannot reach.
+    func start() {
+        guard let remembered = defaults.string(forKey: Remembered.url),
+              let url = URL(string: remembered),
+              let client else {
+            forgetHandover()
+            return
+        }
+
+        Task { [weak self] in
+            guard let status = try? await client.status(),
+                  status.custom,
+                  status.url == url.absoluteString else {
+                DispatchQueue.main.async { self?.forgetHandover() }
+                return
+            }
+            DispatchQueue.main.async { self?.resumeFollowing(url, status: status) }
+        }
+    }
+
+    private func resumeFollowing(_ url: URL, status: RadioClient.Status) {
+        let episode = defaults.string(forKey: Remembered.episode)
+            .flatMap(UUID.init(uuidString:))
+            .flatMap { episodes.podcast(with: $0) }
+
+        AppLog.write(.radio, "the radio is still playing \(status.name), following it again")
+
+        handedOver = url
+        sent = status.name
+
+        // The live stream, which has no position - or an episode this device
+        // has never cached, which there is nothing to write a position onto.
+        guard let episode else { return }
+        follow(.podcast(episode), at: url)
+        note(status, for: episode, sentTo: url)
     }
 
     /// Whether this very thing is what the radio is playing. Asked by the
@@ -398,6 +457,8 @@ final class RadioCaster: ObservableObject {
     /// the right place wherever it is opened next.
     private func follow(_ source: PlaybackSource, at url: URL) {
         handedOver = url
+        defaults.set(url.absoluteString, forKey: Remembered.url)
+        defaults.set(source.podcast?.id.uuidString, forKey: Remembered.episode)
 
         guard case .podcast(let podcast) = source else {
             // The live stream has no position, so there is nothing to ask
@@ -526,17 +587,25 @@ final class RadioCaster: ObservableObject {
     private func forgetHandover() {
         handedOver = nil
         sent = nil
+        defaults.removeObject(forKey: Remembered.url)
+        defaults.removeObject(forKey: Remembered.episode)
         stopFollowing()
     }
 
     private func askWhereItGot() {
         guard let episode = following, let url = handedOver, let client else { return }
 
-        // Playing here again means the phone has taken it back, and its own
-        // recorder owns the position from now on. Two writers for one episode
-        // is how a listen ends up jumping backwards.
-        guard !engine.isPlaying, !engine.isBuffering else {
-            AppLog.write(.radio, "playing here again, no longer following the radio")
+        // Playing the SAME thing here means the phone has taken it back and
+        // its own recorder owns the position: two writers for one episode is
+        // how a listen ends up jumping backwards. Playing something else is a
+        // different listen in a different place - headphones here, the radio
+        // in the next room - and what the radio is doing goes on being written
+        // down. takeBackIfItIsOurs normally gets there first; this is what
+        // holds if it ever does not.
+        if let here = engine.source,
+           Self.stream(for: here) == url,
+           engine.isPlaying || engine.isBuffering {
+            AppLog.write(.radio, "playing the same thing here, no longer following the radio")
             stopFollowing()
             return
         }
