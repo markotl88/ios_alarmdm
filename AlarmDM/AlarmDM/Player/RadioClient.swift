@@ -111,6 +111,18 @@ struct RadioClient: Sendable {
         try await post("api/playurl", fields)
     }
 
+    /// Stop the sound without the radio forgetting where it is. Idempotent,
+    /// and so is `resume`: a request over a network is the kind of thing that
+    /// gets repeated, and a repeated toggle does the opposite of what was
+    /// asked for.
+    func pause() async throws {
+        try await post("api/pause", [:])
+    }
+
+    func resume() async throws {
+        try await post("api/resume", [:])
+    }
+
     /// Play a station from the list stored on the radio. Zero-based.
     func playStation(at index: Int) async throws {
         try await post("api/play", ["i": String(index)])
@@ -219,12 +231,18 @@ final class RadioCaster: ObservableObject {
     private let engine: PlaybackEngineType
     private let episodes: PodcastRepository
 
-    /// The episode the radio is playing on our behalf, and the address it was
-    /// given, while it still is. Nil the rest of the time.
+    /// The episode the radio is playing on our behalf, while it still is.
+    /// Only episodes: the live stream has no position to follow.
     private var following: Podcast?
-    private var followingURL: URL?
     private var asking: Timer?
     private var unanswered = 0
+
+    /// What the radio was last handed, of whatever kind. Kept past the end of
+    /// following, because this is what decides whether playing something here
+    /// is taking that very thing back.
+    private var handedOver: URL?
+
+    private var cancellables = Set<AnyCancellable>()
 
     init(settings: AppSettings = .shared,
          engine: PlaybackEngineType = PlaybackEngine.shared,
@@ -245,6 +263,16 @@ final class RadioCaster: ObservableObject {
         ) { [weak self] _ in
             self?.askWhereItGot()
         }
+
+        // Playing here again is the other half of the handover, and until now
+        // only the first half existed: the phone took it back and the radio
+        // carried on, two copies of the same show a second apart in one room.
+        engine.isPlayingPublisher
+            .removeDuplicates()
+            .filter { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.takeBackIfItIsOurs() }
+            .store(in: &cancellables)
     }
 
     /// Whether there is an address to send to at all. Nothing about the radio
@@ -358,13 +386,16 @@ final class RadioCaster: ObservableObject {
     /// it reaches the other devices through iCloud and the episode resumes in
     /// the right place wherever it is opened next.
     private func follow(_ source: PlaybackSource, at url: URL) {
+        handedOver = url
+
         guard case .podcast(let podcast) = source else {
+            // The live stream has no position, so there is nothing to ask
+            // about - but it is still what the radio was handed.
             stopFollowing()
             return
         }
 
         following = podcast
-        followingURL = url
         unanswered = 0
 
         asking?.invalidate()
@@ -376,16 +407,42 @@ final class RadioCaster: ObservableObject {
         }
     }
 
+    /// Stops asking. Deliberately leaves `handedOver` alone: the radio is
+    /// still playing what it was given, and taking it back has to keep
+    /// working after the asking has stopped.
     private func stopFollowing() {
         asking?.invalidate()
         asking = nil
         following = nil
-        followingURL = nil
         unanswered = 0
     }
 
+    /// Playing here what the radio was handed is taking it back, so the radio
+    /// is told to stop. Anything else playing here is a different listen and
+    /// the radio keeps what it has - somebody may be hearing it in the next
+    /// room, and silencing that would be the rudest possible reading of
+    /// pressing play on a phone.
+    private func takeBackIfItIsOurs() {
+        guard let handed = handedOver,
+              let here = engine.source,
+              Self.stream(for: here) == handed else { return }
+
+        handedOver = nil
+        stopFollowing()
+        AppLog.write(.radio, "playing here again, asking the radio to stop")
+
+        guard let client else { return }
+        Task {
+            do {
+                try await client.pause()
+            } catch {
+                AppLog.write(.radio, "the radio would not stop: \(error.localizedDescription)")
+            }
+        }
+    }
+
     private func askWhereItGot() {
-        guard let episode = following, let url = followingURL, let client else { return }
+        guard let episode = following, let url = handedOver, let client else { return }
 
         // Playing here again means the phone has taken it back, and its own
         // recorder owns the position from now on. Two writers for one episode
@@ -413,6 +470,7 @@ final class RadioCaster: ObservableObject {
         // it from elsewhere. Not ours to write down any more.
         guard status.custom, status.url == url.absoluteString else {
             AppLog.write(.radio, "radio moved on to \(status.name), no longer following")
+            handedOver = nil
             stopFollowing()
             return
         }
