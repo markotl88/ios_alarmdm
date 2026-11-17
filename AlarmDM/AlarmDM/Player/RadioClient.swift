@@ -24,6 +24,7 @@
 import Combine
 import Foundation
 import SwiftUI
+import UIKit
 
 // MARK: - The wire
 
@@ -47,6 +48,13 @@ struct RadioClient: Sendable {
         let volume: Int
         let wifi: String
         let rssi: Int
+
+        /// How far into the file it has got, and how long the file is. Both
+        /// are zero for a live station, which has neither. Optional because a
+        /// radio running older firmware does not send them at all, and a
+        /// missing field must not make the whole reply unreadable.
+        let pos: Int?
+        let duration: Int?
     }
 
     private struct Acknowledgement: Decodable {
@@ -90,9 +98,17 @@ struct RadioClient: Sendable {
 
     var session: URLSession = .shared
 
-    /// Hand a stream over. The radio fetches it from here on.
-    func play(streamURL: URL, name: String) async throws {
-        try await post("api/playurl", ["url": streamURL.absoluteString, "name": name])
+    /// Hand a stream over. The radio fetches it from here on, starting at
+    /// `position` seconds in - which it works out itself, from the bitrate it
+    /// is decoding and where the audio data begins. An estimate made here,
+    /// from the length the feed declares, would be wrong by however large the
+    /// ID3 tag is and by however much a variable bitrate wanders.
+    func play(streamURL: URL, name: String, startingAt position: TimeInterval = 0) async throws {
+        var fields = ["url": streamURL.absoluteString, "name": name]
+        if position >= 1 {
+            fields["pos"] = String(Int(position))
+        }
+        try await post("api/playurl", fields)
     }
 
     /// Play a station from the list stored on the radio. Zero-based.
@@ -201,10 +217,34 @@ final class RadioCaster: ObservableObject {
 
     private let settings: AppSettings
     private let engine: PlaybackEngineType
+    private let episodes: PodcastRepository
 
-    init(settings: AppSettings = .shared, engine: PlaybackEngineType = PlaybackEngine.shared) {
+    /// The episode the radio is playing on our behalf, and the address it was
+    /// given, while it still is. Nil the rest of the time.
+    private var following: Podcast?
+    private var followingURL: URL?
+    private var asking: Timer?
+    private var unanswered = 0
+
+    init(settings: AppSettings = .shared,
+         engine: PlaybackEngineType = PlaybackEngine.shared,
+         episodes: PodcastRepository = .shared) {
         self.settings = settings
         self.engine = engine
+        self.episodes = episodes
+
+        // Handing an episode over is usually followed by putting the phone
+        // down, and a timer in a suspended app does not fire - so the first
+        // thing that happens on coming back is asking the radio where it got
+        // to. Observed here rather than on a screen: the listening has to be
+        // written down whether or not anyone is looking at the app.
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.askWhereItGot()
+        }
     }
 
     /// Whether there is an address to send to at all. Nothing about the radio
@@ -251,11 +291,12 @@ final class RadioCaster: ObservableObject {
         }
 
         let name = source.title
+        let position = startPosition(for: source)
         isSending = true
 
         Task { [weak self] in
             do {
-                try await client.play(streamURL: stream, name: name)
+                try await client.play(streamURL: stream, name: name, startingAt: position)
                 AppLog.write(.radio, "sent \(name) to \(client.baseURL.absoluteString)")
                 DispatchQueue.main.async {
                     self?.sent = name
@@ -265,6 +306,7 @@ final class RadioCaster: ObservableObject {
                     // rather than stopped, so the bar stays and it can be
                     // taken back.
                     self?.pauseHere()
+                    self?.follow(source, at: stream)
                 }
             } catch {
                 AppLog.write(.radio, "sending \(name) to \(client.baseURL.absoluteString) failed: \(error.localizedDescription)")
@@ -289,6 +331,112 @@ final class RadioCaster: ObservableObject {
         } catch {
             return .failure(error)
         }
+    }
+
+    /// Where the handover should pick up.
+    ///
+    /// What the engine stands at beats what is written down: the record is
+    /// updated when playback pauses, so until then it is however many seconds
+    /// behind. For an episode sent from a list, which nothing here is
+    /// playing, the stored resume position is all there is - and it is nil
+    /// for an episode never started or already finished, which both mean the
+    /// beginning.
+    private func startPosition(for source: PlaybackSource) -> TimeInterval {
+        guard case .podcast(let podcast) = source else { return 0 }
+
+        if let open = engine.source?.podcast, open.id == podcast.id, engine.currentTime > 1 {
+            return engine.currentTime
+        }
+        return podcast.resumePosition ?? 0
+    }
+
+    // MARK: - Following what the radio does with it
+
+    /// Ask every so often how far the radio has got, and write it down as if
+    /// the listening had happened here - which, as far as anyone in the room
+    /// is concerned, it did. It goes into the same row the player writes, so
+    /// it reaches the other devices through iCloud and the episode resumes in
+    /// the right place wherever it is opened next.
+    private func follow(_ source: PlaybackSource, at url: URL) {
+        guard case .podcast(let podcast) = source else {
+            stopFollowing()
+            return
+        }
+
+        following = podcast
+        followingURL = url
+        unanswered = 0
+
+        asking?.invalidate()
+        // Twenty seconds: close enough that nothing worth keeping is lost if
+        // the radio is switched off, and far enough apart to be nothing on a
+        // local network.
+        asking = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+            self?.askWhereItGot()
+        }
+    }
+
+    private func stopFollowing() {
+        asking?.invalidate()
+        asking = nil
+        following = nil
+        followingURL = nil
+        unanswered = 0
+    }
+
+    private func askWhereItGot() {
+        guard let episode = following, let url = followingURL, let client else { return }
+
+        // Playing here again means the phone has taken it back, and its own
+        // recorder owns the position from now on. Two writers for one episode
+        // is how a listen ends up jumping backwards.
+        guard !engine.isPlaying, !engine.isBuffering else {
+            AppLog.write(.radio, "playing here again, no longer following the radio")
+            stopFollowing()
+            return
+        }
+
+        Task { [weak self] in
+            do {
+                let status = try await client.status()
+                DispatchQueue.main.async { self?.note(status, for: episode, sentTo: url) }
+            } catch {
+                DispatchQueue.main.async { self?.noteNoAnswer(error) }
+            }
+        }
+    }
+
+    private func note(_ status: RadioClient.Status, for episode: Podcast, sentTo url: URL) {
+        unanswered = 0
+
+        // It has moved on - a station from its own list, or something sent to
+        // it from elsewhere. Not ours to write down any more.
+        guard status.custom, status.url == url.absoluteString else {
+            AppLog.write(.radio, "radio moved on to \(status.name), no longer following")
+            stopFollowing()
+            return
+        }
+
+        // Nothing to write: a live stream has no position, and firmware older
+        // than this feature sends no field at all.
+        guard let seconds = status.pos, seconds > 0 else { return }
+
+        let position = TimeInterval(seconds)
+        let length = status.duration.flatMap { $0 > 0 ? TimeInterval($0) : nil }
+        episodes.recordProgress(
+            position: position,
+            hasFinished: episode.hasReachedEnd(at: position, duration: length),
+            for: episode.id
+        )
+        AppLog.write(.radio, "radio is \(seconds)s into \(episode.title)")
+    }
+
+    /// Unplugged, carried out of range, or the network went. Three in a row is
+    /// a minute of silence, which is long enough to stop asking.
+    private func noteNoAnswer(_ error: Error) {
+        unanswered += 1
+        AppLog.write(.radio, "radio did not answer (\(unanswered)): \(error.localizedDescription)")
+        if unanswered >= 3 { stopFollowing() }
     }
 
     /// Pause, unconditionally, rather than toggling on isPlaying.
