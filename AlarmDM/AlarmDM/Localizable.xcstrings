@@ -103,6 +103,15 @@
         }
       }
     },
+    "Adresa" : {
+
+    },
+    "Adresa radija nije podešena." : {
+
+    },
+    "Ako imaš FM Online Radio na istoj mreži, upiši njegovu adresu i u plejeru će se pojaviti dugme kojim mu šalješ ono što slušaš. Radio sam preuzima zvuk, pa telefon posle može da se zaključa, a istim dugmetom slušanje vraćaš na telefon. Epizoda se nastavlja odakle si stao, i dokle radio stigne upisuje se nazad. Ime fmradio.local radi na kućnoj mreži; ako ne prolazi, upiši IP adresu." : {
+
+    },
     "Aplikacija" : {
       "localizations" : {
         "en" : {
@@ -798,6 +807,9 @@
         }
       }
     },
+    "ništa ne svira" : {
+
+    },
     "Nova" : {
       "localizations" : {
         "en" : {
@@ -968,6 +980,9 @@
         }
       }
     },
+    "Odgovor ne izgleda kao da dolazi od radija." : {
+
+    },
     "Odslušano" : {
       "localizations" : {
         "en" : {
@@ -1037,6 +1052,9 @@
           }
         }
       }
+    },
+    "Ova epizoda nema adresu koju radio može da otvori." : {
+
     },
     "Ovo podešavanje važi samo za preuzimanje epizoda. Radio uživo i epizode možeš slušati i preko mobilne mreže. Ako želiš da preuzmeš epizodu preko mobilne mreže, aplikacija će tražiti potvrdu." : {
       "localizations" : {
@@ -1318,6 +1336,9 @@
         }
       }
     },
+    "Proveri vezu" : {
+
+    },
     "Pusti" : {
       "localizations" : {
         "en" : {
@@ -1327,6 +1348,9 @@
           }
         }
       }
+    },
+    "Pusti na radiju" : {
+
     },
     "Pusti od početka" : {
       "localizations" : {
@@ -1367,6 +1391,18 @@
           }
         }
       }
+    },
+    "Radio je odbio zahtev." : {
+
+    },
+    "Radio je odgovorio greškom %lld." : {
+
+    },
+    "Radio na mreži" : {
+
+    },
+    "Radio se javlja. Trenutno: %@." : {
+
     },
     "Radio uživo" : {
       "localizations" : {
@@ -1535,6 +1571,9 @@
           }
         }
       }
+    },
+    "U redu" : {
+
     },
     "Učitaj još epizoda" : {
       "localizations" : {

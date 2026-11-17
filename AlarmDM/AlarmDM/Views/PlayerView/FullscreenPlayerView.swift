@@ -386,17 +386,30 @@ struct FullscreenPlayerView: View {
     /// phone can be locked or carried out of the building afterwards.
     ///
     /// Only drawn once an address has been entered. See AppSettings.
+    ///
+    /// One button, two jobs, in the order a person does them: send it there,
+    /// then bring it back. It offers to bring it back only when the radio is
+    /// holding what this player is showing - a handover made from a list
+    /// leaves it holding something else entirely.
     private var radioControl: some View {
-        PlayerActionButton(
-            label: "Pusti na radiju",
-            action: { playerViewModel.sendToRadio() }
+        let here = playerViewModel.isOnTheRadio
+
+        return PlayerActionButton(
+            label: here ? "Vrati na telefon" : "Pusti na radiju",
+            action: {
+                if here {
+                    radio.takeBack()
+                } else {
+                    playerViewModel.sendToRadio()
+                }
+            }
         ) {
             if radio.isSending {
                 ProgressView()
             } else {
-                Image(systemName: radio.sent == nil ? "hifispeaker" : "hifispeaker.fill")
+                Image(systemName: here ? "hifispeaker.fill" : "hifispeaker")
                     .font(.title3)
-                    .foregroundColor(radio.sent == nil ? Color("primaryText") : Color("primaryLink"))
+                    .foregroundColor(here ? Color("primaryLink") : Color("primaryText"))
             }
         }
         .disabled(radio.isSending)

@@ -288,7 +288,7 @@ struct SettingsView: View {
         } header: {
             Text("Radio na mreži")
         } footer: {
-            Text("Ako imaš FM Online Radio na istoj mreži, upiši njegovu adresu i u plejeru će se pojaviti dugme kojim mu šalješ ono što slušaš. Radio sam preuzima zvuk, pa telefon posle može da se zaključa. Ime fmradio.local radi na kućnoj mreži; ako ne prolazi, upiši IP adresu. Epizoda poslata na radio kreće od početka - radio ne ume da se premota.")
+            Text("Ako imaš FM Online Radio na istoj mreži, upiši njegovu adresu i u plejeru će se pojaviti dugme kojim mu šalješ ono što slušaš. Radio sam preuzima zvuk, pa telefon posle može da se zaključa, a istim dugmetom slušanje vraćaš na telefon. Epizoda se nastavlja odakle si stao, i dokle radio stigne upisuje se nazad. Ime fmradio.local radi na kućnoj mreži; ako ne prolazi, upiši IP adresu.")
         }
     }
 

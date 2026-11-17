@@ -239,8 +239,9 @@ final class RadioCaster: ObservableObject {
 
     /// What the radio was last handed, of whatever kind. Kept past the end of
     /// following, because this is what decides whether playing something here
-    /// is taking that very thing back.
-    private var handedOver: URL?
+    /// is taking that very thing back - and because the button reads it to
+    /// know which of its two jobs it has.
+    @Published private(set) var handedOver: URL?
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -300,6 +301,16 @@ final class RadioCaster: ObservableObject {
 
     func send(_ podcast: Podcast) {
         send(.podcast(podcast))
+    }
+
+    /// Whether this very thing is what the radio is playing. Asked by the
+    /// player, so its button knows which of its two jobs it has: a handover
+    /// made from a list leaves the radio holding something the open player may
+    /// know nothing about, and offering to bring that back from here would
+    /// swap the episode under somebody's thumb.
+    func holds(_ source: PlaybackSource) -> Bool {
+        guard let handed = handedOver else { return false }
+        return Self.stream(for: source) == handed
     }
 
     /// Hand the current audio to the radio.
@@ -427,18 +438,95 @@ final class RadioCaster: ObservableObject {
               let here = engine.source,
               Self.stream(for: here) == handed else { return }
 
-        handedOver = nil
-        stopFollowing()
         AppLog.write(.radio, "playing here again, asking the radio to stop")
+        takeBack(resumingHere: false)
+    }
 
-        guard let client else { return }
-        Task {
+    /// Bring it back to the phone. The radio stops, and what it was playing
+    /// carries on here from where the radio got to.
+    ///
+    /// Always playing, whether or not the radio was paused when the button was
+    /// pressed. The button means "the sound comes back to me", the same way
+    /// choosing a speaker in AirPlay means the sound goes there - and handing
+    /// something back silently looks like the button did nothing.
+    func takeBack() {
+        takeBack(resumingHere: true)
+    }
+
+    /// `resumingHere` is false when playback here has already started - the
+    /// person pressed play, which is what brought us here - and all that is
+    /// left to do is stop the radio and land on the second it reached.
+    private func takeBack(resumingHere: Bool) {
+        guard let url = handedOver, let client else { return }
+        let episode = following
+
+        // Cleared first and synchronously: starting playback below publishes
+        // straight back into takeBackIfItIsOurs, and a handover still on the
+        // books would send it round again.
+        forgetHandover()
+        isSending = true
+
+        Task { [weak self] in
+            // Asked for now rather than read from the row: the recorded
+            // position lags by up to one asking interval, and coming back
+            // twenty seconds behind is the kind of small wrongness nobody can
+            // explain afterwards.
+            let position = await Self.positionOnTheRadio(client, handedTo: url)
+
             do {
                 try await client.pause()
             } catch {
                 AppLog.write(.radio, "the radio would not stop: \(error.localizedDescription)")
             }
+
+            DispatchQueue.main.async {
+                self?.isSending = false
+                self?.carryOnHere(episode, at: position, url: url, fromTheStart: resumingHere)
+            }
         }
+    }
+
+    private static func positionOnTheRadio(_ client: RadioClient, handedTo url: URL) async -> TimeInterval? {
+        guard let status = try? await client.status(),
+              status.custom,
+              status.url == url.absoluteString,
+              let seconds = status.pos,
+              seconds > 0 else { return nil }
+        return TimeInterval(seconds)
+    }
+
+    private func carryOnHere(_ episode: Podcast?,
+                             at position: TimeInterval?,
+                             url: URL,
+                             fromTheStart: Bool) {
+        guard let episode else {
+            // The live stream: nowhere to land, it is wherever it is now.
+            if fromTheStart { engine.play(.radio(url: url), startingAt: nil) }
+            return
+        }
+
+        if fromTheStart {
+            engine.play(.podcast(episode), startingAt: position ?? episode.resumePosition)
+        } else if let position {
+            // Already playing, from wherever it was paused when it was handed
+            // over. moveByHand because a person did listen to those minutes -
+            // they were just coming out of a different box.
+            engine.moveByHand(to: position)
+        }
+
+        if let position {
+            episodes.recordProgress(
+                position: position,
+                hasFinished: episode.hasReachedEnd(at: position),
+                for: episode.id
+            )
+        }
+    }
+
+    private func forgetHandover() {
+        handedOver = nil
+        sent = nil
+        stopFollowing()
     }
 
     private func askWhereItGot() {
@@ -470,8 +558,7 @@ final class RadioCaster: ObservableObject {
         // it from elsewhere. Not ours to write down any more.
         guard status.custom, status.url == url.absoluteString else {
             AppLog.write(.radio, "radio moved on to \(status.name), no longer following")
-            handedOver = nil
-            stopFollowing()
+            forgetHandover()
             return
         }
 
