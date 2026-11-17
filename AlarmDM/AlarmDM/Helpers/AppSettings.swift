@@ -16,6 +16,7 @@ final class AppSettings: ObservableObject {
         static let showsPlayedEpisodes = "showsPlayedEpisodes"
         static let downloadsOverWiFiOnly = "downloadsOverWiFiOnly"
         static let suppressesUsageStatistics = "suppressesUsageStatistics"
+        static let radioAddress = "radioAddress"
     }
 
     private let defaults: UserDefaults
@@ -72,5 +73,24 @@ final class AppSettings: ObservableObject {
             get: { self.suppressesUsageStatistics },
             set: { self.suppressesUsageStatistics = $0 }
         )
+    }
+
+    /// Where the FM Online Radio answers - a hostname or an IP address.
+    ///
+    /// Empty by default, and empty means the app shows nothing about a radio
+    /// at all. Almost nobody has one, and a button whose only possible
+    /// outcome is an error is worse than no button. Typing an address is what
+    /// turns the feature on; the field is prefilled with the name the radio
+    /// announces itself under.
+    var radioAddress: String {
+        get { defaults.string(forKey: Key.radioAddress) ?? "" }
+        set {
+            objectWillChange.send()
+            defaults.set(newValue, forKey: Key.radioAddress)
+        }
+    }
+
+    var radioAddressBinding: Binding<String> {
+        Binding(get: { self.radioAddress }, set: { self.radioAddress = $0 })
     }
 }

@@ -11,6 +11,7 @@ import AVKit
 
 struct FullscreenPlayerView: View {
     @EnvironmentObject var playerViewModel: PlayerViewModel
+    @ObservedObject private var radio = RadioCaster.shared
     @Environment(\.horizontalSizeClass) private var widthClass
 
     @State private var dragOffset: CGFloat = 0
@@ -303,6 +304,9 @@ struct FullscreenPlayerView: View {
                 downloadControl
             }
             bookmarkControl
+            if radio.isConfigured {
+                radioControl
+            }
             routeControl
         }
         .animation(.easeInOut(duration: 0.2), value: playerViewModel.isLive)
@@ -373,6 +377,29 @@ struct FullscreenPlayerView: View {
                     .foregroundColor(Color("primaryText"))
             }
         }
+    }
+
+    /// The box on the local network, beside the output picker because it is
+    /// the same gesture - send this somewhere else - even though it works the
+    /// other way round. AirPlay streams from the phone and needs it to stay;
+    /// the radio is handed an address and fetches the audio itself, so the
+    /// phone can be locked or carried out of the building afterwards.
+    ///
+    /// Only drawn once an address has been entered. See AppSettings.
+    private var radioControl: some View {
+        PlayerActionButton(
+            label: "Pusti na radiju",
+            action: { playerViewModel.sendToRadio() }
+        ) {
+            if radio.isSending {
+                ProgressView()
+            } else {
+                Image(systemName: radio.sent == nil ? "hifispeaker" : "hifispeaker.fill")
+                    .font(.title3)
+                    .foregroundColor(radio.sent == nil ? Color("primaryText") : Color("primaryLink"))
+            }
+        }
+        .disabled(radio.isSending)
     }
 
     /// Apple's own picker: AirPods, the car stereo, an AirPlay speaker. It draws

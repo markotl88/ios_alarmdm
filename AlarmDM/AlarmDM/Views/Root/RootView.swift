@@ -38,6 +38,12 @@ struct RootView: View {
     /// offering the field at all.
     @State private var toastHeld = false
 
+    /// Sending to the radio can be started from the player or from an
+    /// episode's context menu in either list, so the one thing it has to say -
+    /// that it did not work - is answered here, once, wherever it came from.
+    /// Success says itself: the radio starts and the phone goes quiet.
+    @ObservedObject private var radio = RadioCaster.shared
+
     var body: some View {
         ZStack {
             // The content column stops at nine hundred points, but the page it
@@ -113,6 +119,14 @@ struct RootView: View {
             Button("Otkaži", role: .cancel) { blockedEpisode = nil }
         } message: {
             Text("Trenutno koristiš mobilnu mrežu. Možeš preuzeti samo ovu epizodu ili isključiti ograničenje i za buduća preuzimanja. Ograničenje možeš ponovo uključiti u odeljku Ostalo.")
+        }
+        .alert("Radio", isPresented: Binding(
+            get: { radio.failure != nil },
+            set: { if !$0 { radio.failure = nil } }
+        )) {
+            Button("U redu", role: .cancel) { radio.failure = nil }
+        } message: {
+            Text(radio.failure ?? "")
         }
         .onAppear { playerViewModel.restorePlaybackState() }
         .onChange(of: scenePhase) { _, phase in

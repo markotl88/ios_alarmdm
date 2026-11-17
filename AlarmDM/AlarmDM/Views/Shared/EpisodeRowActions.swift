@@ -110,6 +110,17 @@ struct EpisodeRowActions: ViewModifier {
                     Label("Pusti", systemImage: "play.fill")
                 }
 
+                // Reaches the caster directly rather than through another
+                // closure on this modifier: every call site would have to pass
+                // the same line, and the episode is all the action needs.
+                if RadioCaster.shared.isConfigured {
+                    Button {
+                        RadioCaster.shared.send(podcast)
+                    } label: {
+                        Label("Pusti na radiju", systemImage: "hifispeaker")
+                    }
+                }
+
                 Button {
                     toggleFavourite()
                 } label: {

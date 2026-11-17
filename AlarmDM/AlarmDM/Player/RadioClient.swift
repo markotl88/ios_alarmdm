@@ -1,0 +1,310 @@
+//
+//  RadioClient.swift
+//  AlarmDM
+//
+//  The FM Online Radio on the local network: an ESP32 that fetches a stream
+//  itself. The app hands one over and the phone can then be locked, or put
+//  down, or carried out of the flat - which is the whole point of it, and the
+//  one thing AirPlay cannot do.
+//
+//  Info.plist, without which none of this works:
+//
+//    NSLocalNetworkUsageDescription
+//        iOS 14 and later refuse the local network without it, and the refusal
+//        looks exactly like the radio being switched off.
+//
+//    NSAppTransportSecurity / NSAllowsLocalNetworking = YES
+//        The radio speaks http. It has no certificate and cannot have one.
+//
+//  Two types, kept together on purpose: the project lists its files by hand,
+//  so a file of its own is a change to the project rather than to the code.
+//  RadioClient is the wire; RadioCaster is what the app presses.
+//
+
+import Combine
+import Foundation
+import SwiftUI
+
+// MARK: - The wire
+
+/// A few requests to one box on the local network.
+///
+/// A value rather than an object: there is no connection to hold open, nothing
+/// worth keeping between calls, and the address changes the moment somebody
+/// types a different one into settings.
+struct RadioClient: Sendable {
+
+    /// What the radio says it is doing.
+    struct Status: Decodable, Sendable {
+        /// Index into the radio's own station list, or -1 when it is playing
+        /// something the app sent it.
+        let current: Int
+        let custom: Bool
+        let name: String
+        let url: String
+        /// ICY metadata from the stream - the song, usually. Often empty.
+        let title: String
+        let volume: Int
+        let wifi: String
+        let rssi: Int
+    }
+
+    private struct Acknowledgement: Decodable {
+        let ok: Bool
+        let error: String?
+    }
+
+    enum RadioError: LocalizedError {
+        /// It answered, and said no.
+        case rejected(String)
+        /// It answered with something other than 200.
+        case http(Int)
+        /// It answered with something that is not the JSON we expect, which in
+        /// practice means a router page, a captive portal, or another device
+        /// altogether at that address.
+        case unreadable
+
+        var errorDescription: String? {
+            switch self {
+            case .rejected(let message):
+                return message
+            case .http(let code):
+                return String(localized: "Radio je odgovorio greškom \(code).")
+            case .unreadable:
+                return String(localized: "Odgovor ne izgleda kao da dolazi od radija.")
+            }
+        }
+    }
+
+    /// What the field in settings is prefilled with. mDNS is fine on a home
+    /// network and fails on plenty of others - guest networks, client
+    /// isolation, some mesh setups - which is why an address can be typed in.
+    static let defaultAddress = "fmradio.local"
+
+    var baseURL = URL(string: "http://\(RadioClient.defaultAddress)")!
+
+    /// Short on purpose. A radio that is switched off does not refuse the
+    /// connection, it simply never answers, and the default minute is a minute
+    /// of spinner for something that is never coming.
+    var timeout: TimeInterval = 5
+
+    var session: URLSession = .shared
+
+    /// Hand a stream over. The radio fetches it from here on.
+    func play(streamURL: URL, name: String) async throws {
+        try await post("api/playurl", ["url": streamURL.absoluteString, "name": name])
+    }
+
+    /// Play a station from the list stored on the radio. Zero-based.
+    func playStation(at index: Int) async throws {
+        try await post("api/play", ["i": String(index)])
+    }
+
+    /// What it is playing now. Also the cheapest way to ask whether it is
+    /// there at all.
+    func status() async throws -> Status {
+        var request = URLRequest(url: baseURL.appending(path: "api/status"))
+        request.timeoutInterval = timeout
+
+        let (data, response) = try await session.data(for: request)
+        try Self.check(response)
+
+        do {
+            return try JSONDecoder().decode(Status.self, from: data)
+        } catch {
+            throw RadioError.unreadable
+        }
+    }
+
+    // MARK: Private
+
+    private func post(_ path: String, _ fields: [String: String]) async throws {
+        var request = URLRequest(url: baseURL.appending(path: path))
+        request.httpMethod = "POST"
+        request.timeoutInterval = timeout
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Self.formEncode(fields).data(using: .utf8)
+
+        let (data, response) = try await session.data(for: request)
+        try Self.check(response)
+
+        let acknowledgement: Acknowledgement
+        do {
+            acknowledgement = try JSONDecoder().decode(Acknowledgement.self, from: data)
+        } catch {
+            throw RadioError.unreadable
+        }
+
+        if !acknowledgement.ok {
+            throw RadioError.rejected(acknowledgement.error
+                ?? String(localized: "Radio je odbio zahtev."))
+        }
+    }
+
+    /// Anything other than a 200 with a JSON body is usually not the radio
+    /// answering at that address.
+    private static func check(_ response: URLResponse) throws {
+        guard let http = response as? HTTPURLResponse else { return }
+        guard http.statusCode == 200 else { throw RadioError.http(http.statusCode) }
+    }
+
+    /// Strict percent encoding, by hand.
+    ///
+    /// `+`, `&`, `=` and `?` occur in stream URLs and all four are separators
+    /// in a form body, so every one has to be escaped or the radio reads a
+    /// truncated URL and plays nothing. `URLComponents.queryItems` leaves `+`
+    /// alone, which is exactly the one that silently becomes a space on the
+    /// other side.
+    private static func formEncode(_ fields: [String: String]) -> String {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+
+        return fields
+            .map { key, value in
+                "\(key)=\(value.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")"
+            }
+            .joined(separator: "&")
+    }
+}
+
+// MARK: - What the app presses
+
+/// Sending what is playing to the radio, and saying so when it does not work.
+///
+/// Shared rather than owned by a screen: the press comes from the player on
+/// one screen and from an episode's context menu on another, and the answer -
+/// usually a failure worth reading - has to reach whoever is looking.
+/// Not main-actor-isolated, deliberately. The press arrives from a SwiftUI
+/// closure on one side and from PlayerViewModel - which is not isolated
+/// either - on the other, and an isolated method would have to be awaited
+/// from both, which neither of them can do. What actually needs the main
+/// thread is the published state, and that is put there by hand below.
+final class RadioCaster: ObservableObject {
+
+    static let shared = RadioCaster()
+
+    /// What the radio was last told to play, this session. Not a reading of
+    /// the radio, which is on a network and can be unplugged without telling
+    /// anyone, but enough for the button to show that the handover happened.
+    @Published private(set) var sent: String?
+
+    @Published private(set) var isSending = false
+
+    /// A failure worth putting in front of someone. Set here, presented once
+    /// by RootView, cleared when it is acknowledged. Written on the main
+    /// thread: `send` is only ever reached from a press.
+    ///
+    /// Only failures. Success announces itself: the radio starts playing in
+    /// the room and the phone goes quiet, and an alert saying so would be one
+    /// more thing to dismiss every time.
+    @Published var failure: String?
+
+    private let settings: AppSettings
+    private let engine: PlaybackEngineType
+
+    init(settings: AppSettings = .shared, engine: PlaybackEngineType = PlaybackEngine.shared) {
+        self.settings = settings
+        self.engine = engine
+    }
+
+    /// Whether there is an address to send to at all. Nothing about the radio
+    /// is shown until there is: most people do not own one, and a button whose
+    /// only outcome is an error is worse than no button.
+    var isConfigured: Bool { client != nil }
+
+    /// Accepts `fmradio.local`, `192.168.1.81` and `http://192.168.1.81:8080`
+    /// alike, because all three are what somebody types.
+    static func url(from address: String) -> URL? {
+        let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        let text = trimmed.contains("://") ? trimmed : "http://\(trimmed)"
+        guard let url = URL(string: text), let host = url.host, !host.isEmpty else { return nil }
+        return url
+    }
+
+    private var client: RadioClient? {
+        guard let url = Self.url(from: settings.radioAddress) else { return nil }
+        var client = RadioClient()
+        client.baseURL = url
+        return client
+    }
+
+    func send(_ podcast: Podcast) {
+        send(.podcast(podcast))
+    }
+
+    /// Hand the current audio to the radio.
+    ///
+    /// An episode starts at its beginning: the radio fetches the file itself
+    /// and has nowhere to be told where to start, so a listen handed over
+    /// halfway begins again. Where the listen got to is still written down
+    /// here, because pausing is what records it.
+    func send(_ source: PlaybackSource) {
+        guard let client else {
+            failure = String(localized: "Adresa radija nije podešena.")
+            return
+        }
+        guard let stream = Self.stream(for: source) else {
+            failure = String(localized: "Ova epizoda nema adresu koju radio može da otvori.")
+            return
+        }
+
+        let name = source.title
+        isSending = true
+
+        Task { [weak self] in
+            do {
+                try await client.play(streamURL: stream, name: name)
+                AppLog.write(.radio, "sent \(name) to \(client.baseURL.absoluteString)")
+                DispatchQueue.main.async {
+                    self?.sent = name
+                    self?.isSending = false
+                    // A handover, not a second copy: the same show a second
+                    // apart in one room is worse than either alone. Paused
+                    // rather than stopped, so the bar stays and it can be
+                    // taken back.
+                    self?.pauseHere()
+                }
+            } catch {
+                AppLog.write(.radio, "sending \(name) to \(client.baseURL.absoluteString) failed: \(error.localizedDescription)")
+                DispatchQueue.main.async {
+                    self?.failure = error.localizedDescription
+                    self?.isSending = false
+                }
+            }
+        }
+    }
+
+    /// Whether the address answers, for the button in settings. Returns what
+    /// the radio calls itself, so a reply from the wrong device on the network
+    /// is recognisable as one.
+    func check() async -> Result<RadioClient.Status, Error> {
+        guard let client else {
+            return .failure(RadioClient.RadioError.rejected(
+                String(localized: "Adresa radija nije podešena.")))
+        }
+        do {
+            return .success(try await client.status())
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    private func pauseHere() {
+        if engine.isPlaying { engine.toggle() }
+    }
+
+    /// What the radio can fetch for itself. A downloaded episode is a file on
+    /// this device and means nothing over there, so what goes across is the
+    /// address it was downloaded from - the radio has the same internet this
+    /// phone does.
+    private static func stream(for source: PlaybackSource) -> URL? {
+        switch source {
+        case .radio(let url):
+            return url
+        case .podcast(let podcast):
+            return URL(string: podcast.podcastUrl)
+        }
+    }
+}
