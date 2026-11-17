@@ -17,6 +17,7 @@ final class AppSettings: ObservableObject {
         static let downloadsOverWiFiOnly = "downloadsOverWiFiOnly"
         static let suppressesUsageStatistics = "suppressesUsageStatistics"
         static let radioAddress = "radioAddress"
+        static let showsRadioSettings = "showsRadioSettings"
     }
 
     private let defaults: UserDefaults
@@ -92,5 +93,21 @@ final class AppSettings: ObservableObject {
 
     var radioAddressBinding: Binding<String> {
         Binding(get: { self.radioAddress }, set: { self.radioAddress = $0 })
+    }
+
+    /// Whether the radio field is even shown. Off until somebody goes looking
+    /// for it - see the version row in SettingsView.
+    ///
+    /// The radio is one person's own hardware. A field for its address sitting
+    /// in everybody else's settings is a question nobody asked, and an empty
+    /// one is worse than none: it reads as something broken, or as something
+    /// they are missing out on. Stays on once found, so it survives a restart
+    /// and an address cleared by hand.
+    var showsRadioSettings: Bool {
+        get { defaults.bool(forKey: Key.showsRadioSettings) }
+        set {
+            objectWillChange.send()
+            defaults.set(newValue, forKey: Key.showsRadioSettings)
+        }
     }
 }

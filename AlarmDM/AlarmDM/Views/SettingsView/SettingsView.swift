@@ -145,7 +145,9 @@ struct SettingsView: View {
 
             bookmarksSection
             networkSection
-            radioSection
+            if settings.showsRadioSettings || !settings.radioAddress.isEmpty {
+                radioSection
+            }
             statisticsSection
             downloadsSection
             showSection
@@ -253,6 +255,10 @@ struct SettingsView: View {
     /// The radio is somebody's own hardware on their own network, so this is
     /// the only place the app can learn it exists. An empty field means no
     /// radio, and then nothing about one is drawn anywhere else.
+    ///
+    /// Not shown until it is found - see the version row below. Once an
+    /// address has been entered it stays, so nobody who uses this has to
+    /// remember how they got here.
     private var radioSection: some View {
         Section {
             HStack {
@@ -404,11 +410,20 @@ struct SettingsView: View {
             }
             #endif
 
+            // Seven taps on the version is where this sort of thing has lived
+            // since long before this app. Nobody finds it by accident, anybody
+            // who is told can find it, and the section appearing is its own
+            // confirmation - so there is nothing to say here that would also
+            // have to be translated.
             HStack {
                 Text("Verzija")
                 Spacer()
                 Text(Self.appVersion)
                     .foregroundColor(.secondary)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture(count: 7) {
+                withAnimation { settings.showsRadioSettings = true }
             }
 
             #if DEBUG
