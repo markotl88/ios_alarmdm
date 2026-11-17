@@ -22,6 +22,7 @@ enum Show: String, CaseIterable, Identifiable {
     case punaUstaPoezije
     case citanjac
     case falis
+    case naucnaNedisciplina
     /// Bucket for episodes the backend could not classify. Never listed in the
     /// Shows tab - it exists so an unknown title stops masquerading as Alarm.
     case ostalo
@@ -39,6 +40,7 @@ enum Show: String, CaseIterable, Identifiable {
         .naIviciOfsajda,
         .nepopularnoMisljenje,
         .jbt,
+        .naucnaNedisciplina,
     ]
 
     /// Shows that have stopped publishing, or one-offs. Listed under Arhiva.
@@ -64,6 +66,7 @@ enum Show: String, CaseIterable, Identifiable {
         case .punaUstaPoezije: return "Puna usta poezije"
         case .citanjac: return "Čitanjac"
         case .falis: return "FALIŠ"
+        case .naucnaNedisciplina: return "Naučna nedisciplina"
         // Its own key: "Ostalo" is also the last tab, which is "More" in
         // English, where this one is "Other".
         case .ostalo: return String(localized: "show.other", defaultValue: "Ostalo")
@@ -86,6 +89,7 @@ enum Show: String, CaseIterable, Identifiable {
         case .punaUstaPoezije: return String(localized: "Emisija posvećena poeziji.")
         case .citanjac: return String(localized: "Bulevar Books za decu.")
         case .falis: return String(localized: "Prenosi sa Festivala alternative i ljevice u Šibeniku, 2024.")
+        case .naucnaNedisciplina: return String(localized: "Emisija o nauci.")
         case .ostalo: return String(localized: "Epizode van redovnih emisija.")
         }
     }
@@ -134,7 +138,7 @@ enum Show: String, CaseIterable, Identifiable {
         case .jbt: return "img_jbt"
         case .nepopularnoMisljenje: return "img_nepopularno"
         case .falis: return "img_falis"
-        case .priceUMagli, .citanjac, .ostalo:
+        case .priceUMagli, .citanjac, .naucnaNedisciplina, .ostalo:
             return "img_radio"
         }
     }

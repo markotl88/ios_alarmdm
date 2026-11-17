@@ -321,6 +321,16 @@
         }
       }
     },
+    "Emisija o nauci." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A show about science."
+          }
+        }
+      }
+    },
     "Emisija posvećena poeziji." : {
       "localizations" : {
         "en" : {
