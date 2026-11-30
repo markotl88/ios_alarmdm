@@ -1,3 +1,16 @@
+# Distribution completed — 2026-11-30
+
+- Reviewed app source commit: 55f70eb. Release review commit pushed: 135c2ab.
+- Branch release/3.1.3 pushed to origin.
+- Signed archive succeeded for com.msorg.daskoimladja, version 3.1.3, build 8, team 2QB89332G7.
+- Archive saved in ~/Library/Developer/Xcode/Archives/2026-11-30/AlarmDM-3.1.3-build8-reviewed.xcarchive.
+- App Store Connect upload succeeded at 23:29 Europe/Stockholm. xcodebuild reported “Upload succeeded”, “Uploaded AlarmDM” and “EXPORT SUCCEEDED”; uploaded package processing was reported. This does not claim processing has finished or App Review submission.
+- Logs: /tmp/alarmdm-archive-3.1.3.log and /tmp/alarmdm-upload-3.1.3.log.
+- Nonblocking Apple warning: built with iOS 26.2 SDK; uploads/submissions starting April 2027 require iOS 27 SDK/Xcode 27 or later.
+- Android was not pushed or uploaded, per the user's separate developer-account verification constraint.
+
+---
+
 Release authorization update: the user explicitly approved iOS push/archive/upload independently of Android on 2026-11-30. Android lint no longer gates this iOS release. The iOS review remains REVIEWED; distribution validation is the next step.
 
 # Verification 3 — 2026-11-30
