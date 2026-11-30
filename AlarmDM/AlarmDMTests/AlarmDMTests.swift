@@ -5,6 +5,7 @@
 //  Created by Marko Stajic on 29.07.2024.
 //
 
+import Combine
 import XCTest
 @testable import AlarmDM
 
@@ -108,6 +109,26 @@ final class ShowCatalogTests: XCTestCase {
         // A feed that failed to parse would otherwise empty the Shows tab on
         // every device that asked.
         XCTAssertEqual(catalog.shows(among: Show.listed), Show.listed)
+    }
+
+    func testAnArrivingAnswerIsAnnounced() {
+        // What CarPlay leans on: a list already drawn has to be told, because
+        // the answer usually lands just after the car connects. The wiring in
+        // CarPlaySceneDelegate is not exercised here - this is the signal it
+        // subscribes to.
+        let service = FakeShowService(answer: ShowCountsResponse(
+            totalItems: 8,
+            shows: [.init(showType: Show.falis.rawValue, episodes: 8)]
+        ))
+        let catalog = ShowCatalog(service: service, defaults: defaults)
+
+        let announced = expectation(description: "counts changed")
+        let subscription = catalog.didChange.sink { announced.fulfill() }
+        defer { subscription.cancel() }
+
+        catalog.refresh()
+        wait(for: [announced], timeout: 1)
+        XCTAssertEqual(catalog.shows(among: Show.listed), [.falis])
     }
 
     func testCountsSurviveALaunchWithNoNetwork() {

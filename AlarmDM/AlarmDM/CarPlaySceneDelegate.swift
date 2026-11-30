@@ -31,6 +31,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     /// template instead would throw away wherever the person had navigated
     /// to, which in a car is worse than a stale row.
     private var radioTemplate: CPListTemplate?
+    private var showsTemplate: CPListTemplate?
     private var episodeTemplate: CPListTemplate?
     private var episodeShow: Show?
     private var engine: PlaybackEngine { .shared }
@@ -62,6 +63,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // this phone last looked, are asked for here or not at all.
         PodcastRepository.shared.refreshFromStore()
         EpisodeLibrary.shared.refreshLatest()
+        // Which shows exist. A car connected before the phone ever got an
+        // answer - or with counts from last week - would otherwise show that
+        // list for the whole drive.
+        ShowCatalog.shared.refresh()
         // Whatever came down while this app was asleep in a pocket. The
         // engine may be holding an episode this device paused yesterday,
         // which the Mac has since listened past.
@@ -192,9 +197,21 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func makeShowsTemplate() -> CPListTemplate {
-        // Same rule as the phone, and the same source: what the server says
-        // exists, not what this device happens to have fetched. See
-        // ShowCatalog.
+        let template = CPListTemplate(title: String(localized: "Emisije"),
+                                      sections: showsSections())
+        template.tabTitle = String(localized: "Emisije")
+        // Kept, like the radio and episode templates, so the catalog arriving
+        // mid-drive rewrites this list in place. Built once and forgotten, it
+        // stayed as it was for the whole connection - and the connection is
+        // exactly when the answer tends to land, because the phone has just
+        // woken up in somebody's pocket.
+        showsTemplate = template
+        return template
+    }
+
+    /// Same rule as the phone, and the same source: what the server says
+    /// exists, not what this device happens to have fetched. See ShowCatalog.
+    private func showsSections() -> [CPListSection] {
         let items = ShowCatalog.shared.shows(among: Show.listed).map { show -> CPListItem in
             let item = CPListItem(
                 text: show.displayName,
@@ -208,9 +225,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return item
         }
 
-        let template = CPListTemplate(title: String(localized: "Emisije"), sections: [CPListSection(items: items)])
-        template.tabTitle = String(localized: "Emisije")
-        return template
+        return [CPListSection(items: items)]
     }
 
     private func pushEpisodes(for show: Show) {
@@ -387,6 +402,16 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 if let show = self.episodeShow {
                     self.episodeTemplate?.updateSections(self.episodeSections(for: show))
                 }
+            }
+            .store(in: &cancellables)
+
+        // Which shows there are is a different question from what is in them,
+        // answered by a different place at a different moment.
+        ShowCatalog.shared.didChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in
+                guard let self else { return }
+                self.showsTemplate?.updateSections(self.showsSections())
             }
             .store(in: &cancellables)
     }
