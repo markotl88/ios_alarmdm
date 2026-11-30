@@ -152,7 +152,8 @@ enum Show: String, CaseIterable, Identifiable {
         case .nepopularnoMisljenje: return "img_nepopularno"
         case .falis: return "img_falis"
         case .mozemoSamoDaSeSlikamo: return "img_msdss"
-        case .priceUMagli, .citanjac, .naucnaNedisciplina, .ostalo:
+        case .naucnaNedisciplina: return "img_naucna_nedisciplina"
+        case .priceUMagli, .citanjac, .ostalo:
             return "img_radio"
         }
     }
