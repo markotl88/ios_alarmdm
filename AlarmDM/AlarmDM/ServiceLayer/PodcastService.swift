@@ -15,6 +15,7 @@ enum APIRouter: String {
     case bankAccount = "325-9300600398707-66"
     case firebasePodcasts = "https://us-central1-dasko-i-mladja.cloudfunctions.net/getPodcasts"
     case firebaseLivestream = "https://us-central1-dasko-i-mladja.cloudfunctions.net/getLivestreamUrl"
+    case firebaseShows = "https://us-central1-dasko-i-mladja.cloudfunctions.net/getShows"
 
     var url: String {
         self.rawValue
@@ -42,6 +43,16 @@ protocol PodcastServiceProtocol {
     func getPodcasts(for show: String?, page: Int?, date: String?, isBefore: Bool?, completion: @escaping (Result<PaginationDataResponse<PodcastResponse>, Error>) -> Void)
     func downloadPodcasts(from url: URL, completion: @escaping (Result<URL, Error>) -> Void, progressHandler: @escaping (Double) -> Void)
     func getLivestream(completion: @escaping (Result<URL, Error>) -> Void)
+    /// How many episodes there are of each show. See ShowCatalog.
+    func getShows(completion: @escaping (Result<ShowCountsResponse, Error>) -> Void)
+}
+
+extension PodcastServiceProtocol {
+    /// Defaulted so a stand-in in a test only has to implement what the test
+    /// is about.
+    func getShows(completion: @escaping (Result<ShowCountsResponse, Error>) -> Void) {
+        completion(.failure(NetworkError.unknown))
+    }
 }
 
 final class PodcastService: PodcastServiceProtocol {
@@ -83,6 +94,17 @@ final class PodcastService: PodcastServiceProtocol {
         networkManager.downloadFile(from: url, completion: completion, progressHandler: progressHandler)
     }
     
+    func getShows(completion: @escaping (Result<ShowCountsResponse, Error>) -> Void) {
+        let address = APIRouter.firebaseShows.url
+
+        guard let url = URL(string: address) else {
+            completion(.failure(NetworkError.urlNotValid(url: address)))
+            return
+        }
+
+        networkManager.get(url: url, headers: nil, completion: completion)
+    }
+
     // Fetch the Livestream URL from Firebase
     func getLivestream(completion: @escaping (Result<URL, Error>) -> Void) {
         // Assuming you have a Firebase Cloud Function setup to return the livestream URL
@@ -119,4 +141,16 @@ struct PaginationDataResponse<T: Codable>: Codable {
 
 struct LivestreamResponse: Codable {
     let url: String
+}
+
+/// What getShows answers: every show key the feed produces, with how many
+/// episodes are filed under it.
+struct ShowCountsResponse: Codable {
+    struct Entry: Codable {
+        let showType: String
+        let episodes: Int
+    }
+
+    let totalItems: Int
+    let shows: [Entry]
 }

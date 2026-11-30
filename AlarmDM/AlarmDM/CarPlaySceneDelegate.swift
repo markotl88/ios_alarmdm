@@ -192,14 +192,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func makeShowsTemplate() -> CPListTemplate {
-        // Same rule as the phone: a show the car is holding nothing for is a
-        // row that opens an empty list, which is worse in a car than anywhere
-        // else. Falls back to all of them when the store is empty, because
-        // that means nothing has been fetched yet.
-        let held = PodcastRepository.shared.showsWithEpisodes(among: Show.listed)
-        let shows = held.isEmpty ? Show.listed : held
-
-        let items = shows.map { show -> CPListItem in
+        // Same rule as the phone, and the same source: what the server says
+        // exists, not what this device happens to have fetched. See
+        // ShowCatalog.
+        let items = ShowCatalog.shared.shows(among: Show.listed).map { show -> CPListItem in
             let item = CPListItem(
                 text: show.displayName,
                 detailText: show.description,
