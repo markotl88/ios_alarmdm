@@ -120,6 +120,23 @@ final class PodcastRepository: EpisodeLookup {
         return Podcast(from: entity, state: EpisodeStateEntity.effective(rows), download: download(for: id))
     }
 
+    /// Which of these shows this device is holding anything for.
+    ///
+    /// A list of shows is a list of what exists, not of what the app knows how
+    /// to name. A show with nothing behind it is a row that opens an empty
+    /// screen - and when a key here and a key on the backend drift apart, a
+    /// row that can never fill, which is how a mistyped raw value turns into
+    /// a show that is permanently empty and nobody can explain.
+    ///
+    /// One fetch of one row per show, and nothing composed: the question is
+    /// whether there is anything, not what it is.
+    func showsWithEpisodes(among shows: [Show]) -> [Show] {
+        shows.filter { show in
+            let raw = show.rawValue
+            return !fetch(limit: 1, matching: #Predicate { $0.show == raw }).isEmpty
+        }
+    }
+
     /// Which of these episodes this device is actually holding.
     ///
     /// One fetch for a whole list, and only the question being asked: not the

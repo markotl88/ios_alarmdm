@@ -17,9 +17,19 @@ struct ShowView: View {
     }
 }
 
-/// The order is fixed in `Show.featured`; everything else falls under Arhiva.
+/// The order is fixed in `Show.featured`; everything else falls under Arhiva,
+/// with the unclassified bucket last.
+///
+/// Only shows this device is holding episodes for. The list used to be the
+/// enum itself, which meant every show was listed whether or not anything
+/// stood behind it - a row that opens an empty screen, and no way to tell a
+/// show that has not been fetched yet from one whose key no longer matches
+/// what the backend sends.
 struct ShowListView: View {
     @Environment(\.horizontalSizeClass) private var widthClass
+
+    @State private var featured: [Show] = Show.featured
+    @State private var archived: [Show] = Show.archived
 
     var body: some View {
         List {
@@ -36,16 +46,16 @@ struct ShowListView: View {
             }
 
             Section {
-                ForEach(Show.featured, id: \.self) { show in
+                ForEach(featured, id: \.self) { show in
                     NavigationLink(destination: PodcastEpisodesView(show: show)) {
                         ShowRowView(show: show)
                     }
                 }
             }
 
-            if !Show.archived.isEmpty {
+            if !archived.isEmpty {
                 Section("Arhiva") {
-                    ForEach(Show.archived, id: \.self) { show in
+                    ForEach(archived, id: \.self) { show in
                         NavigationLink(destination: PodcastEpisodesView(show: show)) {
                             ShowRowView(show: show)
                         }
@@ -53,6 +63,31 @@ struct ShowListView: View {
                 }
             }
         }
+        .onAppear(perform: reload)
+        // Episodes arriving - a first fetch, a pull to refresh, an import from
+        // another device - can be what makes a show exist.
+        .onReceive(PodcastRepository.shared.news) { _ in reload() }
+    }
+
+    private func reload() {
+        let repository = PodcastRepository.shared
+        repository.refreshFromStore()
+
+        let held = repository.showsWithEpisodes(among: Show.featured)
+        let heldArchive = repository.showsWithEpisodes(among: Show.archived)
+
+        // Holding nothing at all is not the same as having no shows: it is a
+        // device that has not fetched yet. Showing the whole list then is what
+        // this screen has always done, and an empty screen on a cold start
+        // would read as broken.
+        guard !(held.isEmpty && heldArchive.isEmpty) else {
+            featured = Show.featured
+            archived = Show.archived
+            return
+        }
+
+        featured = held
+        archived = heldArchive
     }
 }
 struct ShowRowView: View {

@@ -23,8 +23,16 @@ enum Show: String, CaseIterable, Identifiable {
     case citanjac
     case falis
     case naucnaNedisciplina
-    /// Bucket for episodes the backend could not classify. Never listed in the
-    /// Shows tab - it exists so an unknown title stops masquerading as Alarm.
+    case mozemoSamoDaSeSlikamo
+    /// Bucket for episodes the backend could not classify: a one-off, a cut
+    /// published under a name of its own, anything the feed gives no way to
+    /// place. It exists so an unknown title stops masquerading as Alarm.
+    ///
+    /// Listed last under Arhiva rather than hidden. Hidden meant those
+    /// episodes could be reached only while they were new enough to appear
+    /// under Najnovije, and were unreachable afterwards - the show published
+    /// them, so they have to be somewhere. It doubles as the one place that
+    /// says what the classifier could not place.
     case ostalo
 
     var id: String { self.rawValue }
@@ -43,9 +51,11 @@ enum Show: String, CaseIterable, Identifiable {
         .naucnaNedisciplina,
     ]
 
-    /// Shows that have stopped publishing, or one-offs. Listed under Arhiva.
+    /// Shows that have stopped publishing, or one-offs, and finally the
+    /// unclassified. Listed under Arhiva, in declaration order - which puts
+    /// ostalo last, where it belongs, because it is declared last.
     static var archived: [Show] {
-        allCases.filter { $0 != .ostalo && !featured.contains($0) }
+        allCases.filter { !featured.contains($0) }
     }
 
     static var listed: [Show] { featured + archived }
@@ -67,9 +77,11 @@ enum Show: String, CaseIterable, Identifiable {
         case .citanjac: return "Čitanjac"
         case .falis: return "FALIŠ"
         case .naucnaNedisciplina: return "Naučna nedisciplina"
-        // Its own key: "Ostalo" is also the last tab, which is "More" in
-        // English, where this one is "Other".
-        case .ostalo: return String(localized: "show.other", defaultValue: "Ostalo")
+        case .mozemoSamoDaSeSlikamo: return "Možemo samo da se slikamo"
+        // Its own key, and no longer the bare word: now that this is a row in
+        // the Shows tab, "Ostalo" there and the "Ostalo" tab in the bar below
+        // it would be two different things with one name.
+        case .ostalo: return String(localized: "show.other", defaultValue: "Ostale epizode")
         }
     }
 
@@ -89,7 +101,8 @@ enum Show: String, CaseIterable, Identifiable {
         case .punaUstaPoezije: return String(localized: "Emisija posvećena poeziji.")
         case .citanjac: return String(localized: "Bulevar Books za decu.")
         case .falis: return String(localized: "Prenosi sa Festivala alternative i ljevice u Šibeniku, 2024.")
-        case .naucnaNedisciplina: return String(localized: "Emisija o nauci.")
+        case .naucnaNedisciplina: return String(localized: "Podcast posvećen istoriji nauke, slobodnom mišljenju i naučnim temama.")
+        case .mozemoSamoDaSeSlikamo: return String(localized: "Bojana, Tamara i dva Dušana. Četiri teme, četiri debate za 60 minuta.")
         case .ostalo: return String(localized: "Epizode van redovnih emisija.")
         }
     }
@@ -138,6 +151,7 @@ enum Show: String, CaseIterable, Identifiable {
         case .jbt: return "img_jbt"
         case .nepopularnoMisljenje: return "img_nepopularno"
         case .falis: return "img_falis"
+        case .mozemoSamoDaSeSlikamo: return "img_msdss"
         case .priceUMagli, .citanjac, .naucnaNedisciplina, .ostalo:
             return "img_radio"
         }

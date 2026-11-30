@@ -163,6 +163,16 @@
         }
       }
     },
+    "Bojana, Tamara i dva Dušana. Četiri teme, četiri debate za 60 minuta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bojana, Tamara and two Dušans. Four topics, four debates in 60 minutes."
+          }
+        }
+      }
+    },
     "Brisanje nije uspelo: %@" : {
       "localizations" : {
         "en" : {
@@ -189,6 +199,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bulevar Books, for children."
+          }
+        }
+      }
+    },
+    "Podcast posvećen istoriji nauke, slobodnom mišljenju i naučnim temama." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A podcast devoted to the history of science, free thought and scientific subjects."
           }
         }
       }
@@ -317,16 +337,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "While listening, tap the bookmark button in the player. The bookmark is saved five seconds before your current position."
-          }
-        }
-      }
-    },
-    "Emisija o nauci." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A show about science."
           }
         }
       }
