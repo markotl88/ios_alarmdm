@@ -1474,13 +1474,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Other"
+            "value" : "Other episodes"
           }
         },
         "sr-Latn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ostalo"
+            "value" : "Ostale epizode"
           }
         }
       }
