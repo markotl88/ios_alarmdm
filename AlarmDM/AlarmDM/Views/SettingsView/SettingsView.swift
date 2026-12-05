@@ -142,6 +142,7 @@ struct SettingsView: View {
             }
 
             bookmarksSection
+            PushNotificationSettings()
             networkSection
             statisticsSection
             downloadsSection

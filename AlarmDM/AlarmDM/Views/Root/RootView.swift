@@ -9,6 +9,7 @@
 import SwiftUI
 
 struct RootView: View {
+    @ObservedObject private var push = PushNotifications.shared
     @State private var currentItem: TabBarItem = .radio
     @StateObject private var playerViewModel = PlayerViewModel(mode: nil)
     @Environment(\.scenePhase) private var scenePhase
@@ -83,6 +84,17 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: playerViewModel.isExpanded)
         .environmentObject(playerViewModel)
+        .sheet(item: $push.destination) { destination in
+            NavigationStack {
+                PodcastEpisodesView(show: destination.show)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Zatvori") { push.destination = nil }
+                        }
+                    }
+            }
+            .environmentObject(playerViewModel)
+        }
         .onReceive(BookmarkLibrary.shared.didCapture) { capture in
             let bookmark = capture.bookmark
             toastHeld = false

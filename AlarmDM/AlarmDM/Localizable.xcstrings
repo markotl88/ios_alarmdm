@@ -1,6 +1,86 @@
 {
   "sourceLanguage" : "sr-Latn",
   "strings" : {
+    "Najave i obaveštenja" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Announcements and updates"
+          }
+        }
+      }
+    },
+    "Nove epizode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New episodes"
+          }
+        }
+      }
+    },
+    "Obaveštenja" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        }
+      }
+    },
+    "Otvori podešavanja obaveštenja" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open notification settings"
+          }
+        }
+      }
+    },
+    "Najave i obaveštenja ekipe možeš uključiti nezavisno od obaveštenja o novim epizodama. Nove epizode su podrazumevano isključene." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can enable announcements from the team separately from new episode notifications. New episode notifications are off by default."
+          }
+        }
+      }
+    },
+    "Dozvola za obaveštenja nije dostupna. Pokušaj ponovo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification permission is unavailable. Try again."
+          }
+        }
+      }
+    },
+    "Povezivanje za obaveštenja nije uspelo. Pokušaj ponovo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not connect for notifications. Try again."
+          }
+        }
+      }
+    },
+    "Podešavanja obaveštenja nisu sačuvana na serveru. Pokušaj ponovo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification preferences have not been saved on the server. Try again."
+          }
+        }
+      }
+    },
     "%lld epizoda" : {
       "localizations" : {
         "en" : {

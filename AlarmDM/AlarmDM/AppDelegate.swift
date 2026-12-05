@@ -7,7 +7,16 @@
 import UIKit
 import AVFoundation
 
+@MainActor
 class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        PushNotifications.shared.register(deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        PushNotifications.shared.registrationFailed(error)
+    }
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // A Catalyst build has no audio session to claim - the system mixes
         // applications on its own. This target is not Catalyst, so the Mac
@@ -29,6 +38,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // Before anything is drawn, and it takes effect from the next launch
         // - see AppLanguage.
         AppLanguage.applyDefaultOnFirstLaunch()
+
+        PushNotifications.shared.start()
 
         ListeningRecorder.shared.start()
         ListeningAdopter.shared.start()
