@@ -223,7 +223,7 @@ struct RootView: View {
             NavigationSplitView {
                 sidebar
             } detail: {
-                screen
+                WidthAwareLayout { screen }
                     .frame(maxWidth: RootView.detailWidth)
                     .frame(maxWidth: .infinity)
             }
@@ -263,7 +263,7 @@ struct RootView: View {
     private var compactShell: some View {
         ZStack {
             VStack(spacing: 0) {
-                screen
+                WidthAwareLayout { screen }
 
                 // rezerviši prostor za MiniPlayer + TabBar
                 Spacer().frame(height: playerViewModel.isPresented && !playerViewModel.isExpanded
