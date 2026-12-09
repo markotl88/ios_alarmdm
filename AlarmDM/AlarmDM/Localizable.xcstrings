@@ -1,86 +1,6 @@
 {
   "sourceLanguage" : "sr-Latn",
   "strings" : {
-    "Najave i obaveštenja" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Announcements and updates"
-          }
-        }
-      }
-    },
-    "Nove epizode" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New episodes"
-          }
-        }
-      }
-    },
-    "Obaveštenja" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notifications"
-          }
-        }
-      }
-    },
-    "Otvori podešavanja obaveštenja" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open notification settings"
-          }
-        }
-      }
-    },
-    "Najave i obaveštenja ekipe možeš uključiti nezavisno od obaveštenja o novim epizodama. Nove epizode su podrazumevano isključene." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can enable announcements from the team separately from new episode notifications. New episode notifications are off by default."
-          }
-        }
-      }
-    },
-    "Dozvola za obaveštenja nije dostupna. Pokušaj ponovo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notification permission is unavailable. Try again."
-          }
-        }
-      }
-    },
-    "Povezivanje za obaveštenja nije uspelo. Pokušaj ponovo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not connect for notifications. Try again."
-          }
-        }
-      }
-    },
-    "Podešavanja obaveštenja nisu sačuvana na serveru. Pokušaj ponovo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notification preferences have not been saved on the server. Try again."
-          }
-        }
-      }
-    },
     "%lld epizoda" : {
       "localizations" : {
         "en" : {
@@ -243,6 +163,7 @@
       }
     },
     "Biće obrisane zabeleške, omiljene epizode, napredak slušanja, preuzete epizode i podešavanja, uključujući podatke u iCloudu koji se sinhronizuju sa ostalim uređajima. Obriši podatke na svim uređajima pre nego što ponovo pokreneš aplikaciju na bilo kom od njih. U suprotnom, uređaj na kom su podaci ostali može ih ponovo poslati u iCloud." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -288,16 +209,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bulevar Books, for children."
-          }
-        }
-      }
-    },
-    "Podcast posvećen istoriji nauke, slobodnom mišljenju i naučnim temama." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A podcast devoted to the history of science, free thought and scientific subjects."
           }
         }
       }
@@ -426,6 +337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "While listening, tap the bookmark button in the player. The bookmark is saved five seconds before your current position."
+          }
+        }
+      }
+    },
+    "Dozvola za obaveštenja nije dostupna. Pokušaj ponovo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification permission is unavailable. Try again."
           }
         }
       }
@@ -578,6 +499,7 @@
       }
     },
     "Izvezi log" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -668,6 +590,7 @@
       }
     },
     "Kasnije" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -763,6 +686,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On this device"
+          }
+        }
+      }
+    },
+    "Najave i obaveštenja" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Announcements and updates"
+          }
+        }
+      }
+    },
+    "Najave i obaveštenja ekipe možeš uključiti nezavisno od obaveštenja o novim epizodama. Nove epizode su podrazumevano isključene." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can enable announcements from the team separately from new episode notifications. New episode notifications are off by default."
           }
         }
       }
@@ -920,6 +863,16 @@
         }
       }
     },
+    "Nove epizode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New episodes"
+          }
+        }
+      }
+    },
     "O čemu se radi?" : {
       "localizations" : {
         "en" : {
@@ -940,7 +893,18 @@
         }
       }
     },
+    "Obaveštenja" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        }
+      }
+    },
     "Obrisano" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -951,6 +915,7 @@
       }
     },
     "Obrisati baš sve?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1011,6 +976,7 @@
       }
     },
     "Obriši sve podatke, uključujući iCloud" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1143,6 +1109,16 @@
         }
       }
     },
+    "Otvori podešavanja obaveštenja" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open notification settings"
+          }
+        }
+      }
+    },
     "Ova epizoda nema adresu koju radio može da otvori." : {
 
     },
@@ -1182,6 +1158,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause live radio"
+          }
+        }
+      }
+    },
+    "Podcast posvećen istoriji nauke, slobodnom mišljenju i naučnim temama." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A podcast devoted to the history of science, free thought and scientific subjects."
+          }
+        }
+      }
+    },
+    "Podešavanja obaveštenja nisu sačuvana na serveru. Pokušaj ponovo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification preferences have not been saved on the server. Try again."
           }
         }
       }
@@ -1257,6 +1253,7 @@
       }
     },
     "Pošalji log na mejl" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1272,6 +1269,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send a text"
+          }
+        }
+      }
+    },
+    "Povezivanje za obaveštenja nije uspelo. Pokušaj ponovo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not connect for notifications. Try again."
           }
         }
       }
@@ -1859,6 +1866,7 @@
       }
     },
     "Zatvori aplikaciju" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
