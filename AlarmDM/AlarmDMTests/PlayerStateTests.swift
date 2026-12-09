@@ -1442,6 +1442,7 @@ private final class FakePlaybackEngine: PlaybackEngineType {
     var lastPlayPosition: TimeInterval? { playCalls.last?.position ?? nil }
     private(set) var seekCalls: [TimeInterval] = []
     private(set) var toggleCount = 0
+    private(set) var pauseCount = 0
     private(set) var stopCount = 0
 
     var source: PlaybackSource? { sourceSubject.value }
@@ -1478,6 +1479,11 @@ private final class FakePlaybackEngine: PlaybackEngineType {
     func toggle() {
         toggleCount += 1
         playingSubject.send(!playingSubject.value)
+    }
+
+    func pause() {
+        pauseCount += 1
+        playingSubject.send(false)
     }
 
     func stop() {

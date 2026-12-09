@@ -8,9 +8,23 @@
         <false/>
         <key>CFBundleDisplayName</key>
         <string>Daško &amp; Mlađa$(APP_NAME_SUFFIX)</string>
-        <!-- Only HTTPS: exempt from the export compliance question. -->
+        <!-- Nothing but standard HTTPS, and plain HTTP to a box on the local
+             network: exempt from the export compliance question either way. -->
         <key>ITSAppUsesNonExemptEncryption</key>
         <false/>
+        <!-- The radio is somebody's own hardware on their own network. It
+             speaks http and cannot hold a certificate for a name like
+             fmradio.local. This exempts local names only - everything on the
+             internet is still required to be https. -->
+        <key>NSAppTransportSecurity</key>
+        <dict>
+            <key>NSAllowsLocalNetworking</key>
+            <true/>
+        </dict>
+        <!-- iOS refuses the local network without this, and the refusal looks
+             exactly like the radio being switched off. -->
+        <key>NSLocalNetworkUsageDescription</key>
+        <string>Da bi aplikacija mogla da pronađe radio na tvojoj mreži i pošalje mu ono što slušaš.</string>
         <key>UIApplicationSceneManifest</key>
         <dict>
             <!-- True so the Mac keeps running with no window open: a Catalyst

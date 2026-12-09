@@ -25,13 +25,15 @@ enum AppLog {
         case carplay
         case library
         case network
+        /// Handing audio to the box on the local network.
+        case radio
     }
 
     private static let subsystem = Bundle.main.bundleIdentifier ?? "com.msorg.daskoimladja"
 
     private static let loggers: [Category: Logger] = {
         var made: [Category: Logger] = [:]
-        for category in [Category.player, .store, .sync, .carplay, .library, .network] {
+        for category in [Category.player, .store, .sync, .carplay, .library, .network, .radio] {
             made[category] = Logger(subsystem: subsystem, category: category.rawValue)
         }
         return made

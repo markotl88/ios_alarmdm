@@ -11,6 +11,7 @@ import AVKit
 
 struct FullscreenPlayerView: View {
     @EnvironmentObject var playerViewModel: PlayerViewModel
+    @ObservedObject private var radio = RadioCaster.shared
     @Environment(\.horizontalSizeClass) private var widthClass
 
     @State private var dragOffset: CGFloat = 0
@@ -303,6 +304,9 @@ struct FullscreenPlayerView: View {
                 downloadControl
             }
             bookmarkControl
+            if radio.isConfigured {
+                radioControl
+            }
             routeControl
         }
         .animation(.easeInOut(duration: 0.2), value: playerViewModel.isLive)
@@ -373,6 +377,42 @@ struct FullscreenPlayerView: View {
                     .foregroundColor(Color("primaryText"))
             }
         }
+    }
+
+    /// The box on the local network, beside the output picker because it is
+    /// the same gesture - send this somewhere else - even though it works the
+    /// other way round. AirPlay streams from the phone and needs it to stay;
+    /// the radio is handed an address and fetches the audio itself, so the
+    /// phone can be locked or carried out of the building afterwards.
+    ///
+    /// Only drawn once an address has been entered. See AppSettings.
+    ///
+    /// One button, two jobs, in the order a person does them: send it there,
+    /// then bring it back. It offers to bring it back only when the radio is
+    /// holding what this player is showing - a handover made from a list
+    /// leaves it holding something else entirely.
+    private var radioControl: some View {
+        let here = playerViewModel.isOnTheRadio
+
+        return PlayerActionButton(
+            label: here ? "Vrati na telefon" : "Pusti na radiju",
+            action: {
+                if here {
+                    radio.takeBack()
+                } else {
+                    playerViewModel.sendToRadio()
+                }
+            }
+        ) {
+            if radio.isSending {
+                ProgressView()
+            } else {
+                Image(systemName: here ? "hifispeaker.fill" : "hifispeaker")
+                    .font(.title3)
+                    .foregroundColor(here ? Color("primaryLink") : Color("primaryText"))
+            }
+        }
+        .disabled(radio.isSending)
     }
 
     /// Apple's own picker: AirPods, the car stereo, an AirPlay speaker. It draws

@@ -535,6 +535,20 @@ final class PlayerViewModel: ObservableObject {
         }
         engine.moveByHand(to: time)
     }
+
+    /// Hand whatever is playing to the radio on the local network. The
+    /// caster pauses playback here once the radio has taken it.
+    func sendToRadio() {
+        guard let source = currentSource else { return }
+        RadioCaster.shared.send(source)
+    }
+
+    /// Whether what this player is showing is the thing the radio was handed.
+    var isOnTheRadio: Bool {
+        guard let source = currentSource else { return false }
+        return RadioCaster.shared.holds(source)
+    }
+
     func skipForward() { engine.skip(by: 15) }
     func skipBackward() { engine.skip(by: -15) }
 
