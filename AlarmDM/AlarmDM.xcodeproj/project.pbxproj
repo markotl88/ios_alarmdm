@@ -53,6 +53,7 @@
 		AA0000000000000000000111 /* NetworkMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000112 /* NetworkMonitor.swift */; };
 		AA0000000000000000000113 /* LiveIndicatorViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000114 /* LiveIndicatorViews.swift */; };
 		AA0000000000000000000122 /* TabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000121 /* TabBar.swift */; };
+		AA0000000000000000000201 /* WideLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000202 /* WideLayout.swift */; };
 		AA0000000000000000000124 /* FullscreenPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000123 /* FullscreenPlayerView.swift */; };
 		AA0000000000000000000126 /* PodcastRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000125 /* PodcastRowView.swift */; };
 		AA0000000000000000000128 /* EpisodeRowActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000127 /* EpisodeRowActions.swift */; };
@@ -162,6 +163,7 @@ AB314000000000000000000B = {isa = PBXBuildFile; fileRef = AB31400000000000000000
 		AA0000000000000000000112 /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
 		AA0000000000000000000114 /* LiveIndicatorViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveIndicatorViews.swift; sourceTree = "<group>"; };
 		AA0000000000000000000121 /* TabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBar.swift; sourceTree = "<group>"; };
+		AA0000000000000000000202 /* WideLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WideLayout.swift; sourceTree = "<group>"; };
 		AA0000000000000000000123 /* FullscreenPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullscreenPlayerView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000125 /* PodcastRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastRowView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000127 /* EpisodeRowActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeRowActions.swift; sourceTree = "<group>"; };
@@ -412,6 +414,7 @@ AB314000000000000000000A = {isa = PBXFileReference; lastKnownFileType = text.pli
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000121 /* TabBar.swift */,
+				AA0000000000000000000202 /* WideLayout.swift */,
 				4D5396A22CD3FB9000CD1B71 /* TabBarItem.swift */,
 				4DAF9EEF2C57B68700B4FA7F /* RootView.swift */,
 			);
@@ -639,6 +642,7 @@ AB314000000000000000000A = {isa = PBXFileReference; lastKnownFileType = text.pli
 				AA0000000000000000000126 /* PodcastRowView.swift in Sources */,
 				AA0000000000000000000124 /* FullscreenPlayerView.swift in Sources */,
 				AA0000000000000000000122 /* TabBar.swift in Sources */,
+				AA0000000000000000000201 /* WideLayout.swift in Sources */,
 				AA0000000000000000000172 /* PlaybackState.swift in Sources */,
 				AA0000000000000000000113 /* LiveIndicatorViews.swift in Sources */,
 				AA0000000000000000000111 /* NetworkMonitor.swift in Sources */,

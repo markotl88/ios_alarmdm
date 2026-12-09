@@ -20,9 +20,11 @@ struct RootView: View {
     /// is a line of text with a hundred points of subject and eight hundred of
     /// nothing, and an eye has to travel all of it. Everything that scrolls
     /// keeps to this, and so does the mini player, so the two line up.
-    static func contentWidth(for widthClass: UserInterfaceSizeClass?) -> CGFloat {
-        widthClass == .regular ? 900 : .infinity
-    }
+    /// How wide the detail column is allowed to get.
+    ///
+    /// Only the wide shell reads it, and a line of text a whole window across
+    /// is not a line anybody finishes.
+    static let detailWidth: CGFloat = 900
 
     /// The WiFi-only warning lives here rather than in each list, so the same
     /// alert answers a blocked download wherever it was started - a row, the
@@ -88,6 +90,10 @@ struct RootView: View {
                 .zIndex(20)
             }
         }
+        // The one answer, handed down. Every screen below asks for it
+        // instead of working it out from its size class, so none of them can
+        // lay itself out for a shape the shell is not in.
+        .environment(\.isWideLayout, isWide)
         .background {
             // Measured behind everything rather than wrapped around it: a
             // GeometryReader in the way would change the layout it is there
@@ -218,7 +224,7 @@ struct RootView: View {
                 sidebar
             } detail: {
                 screen
-                    .frame(maxWidth: RootView.contentWidth(for: widthClass))
+                    .frame(maxWidth: RootView.detailWidth)
                     .frame(maxWidth: .infinity)
             }
             .navigationSplitViewStyle(.balanced)
@@ -261,7 +267,7 @@ struct RootView: View {
 
                 // rezerviši prostor za MiniPlayer + TabBar
                 Spacer().frame(height: playerViewModel.isPresented && !playerViewModel.isExpanded
-                               ? MiniPlayerView.height(for: widthClass)
+                               ? MiniPlayerView.height(isWide: isWide)
                                : 0)
                 Spacer().frame(height: tabBarHeight)
             }
@@ -300,7 +306,7 @@ struct RootView: View {
     /// player is covering both. On a wide window there is no tab bar to clear.
     private var toastBottomInset: CGFloat {
         guard !playerViewModel.isExpanded else { return 32 }
-        let miniPlayer = playerViewModel.isPresented ? MiniPlayerView.height(for: widthClass) : 0
+        let miniPlayer = playerViewModel.isPresented ? MiniPlayerView.height(isWide: isWide) : 0
         let tabBar: CGFloat = isWide ? 0 : tabBarHeight
         return tabBar + miniPlayer + 8
     }

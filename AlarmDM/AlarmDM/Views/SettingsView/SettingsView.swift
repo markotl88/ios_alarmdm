@@ -102,7 +102,7 @@ final class SettingsViewModel: ObservableObject {
 // MARK: - View
 
 struct SettingsView: View {
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isWideLayout) private var isWide
 
 
     @StateObject private var viewModel = SettingsViewModel()
@@ -135,7 +135,7 @@ struct SettingsView: View {
 
     var body: some View {
         List {
-            if widthClass == .regular {
+            if isWide {
                 Section {
                     Text("Ostalo")
                         .font(.largeTitle.bold())
@@ -169,8 +169,8 @@ struct SettingsView: View {
             appSection
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(widthClass == .regular ? Text(verbatim: "") : Text("Ostalo"))
-        .navigationBarTitleDisplayMode(widthClass == .regular ? .inline : .automatic)
+        .navigationTitle(isWide ? Text(verbatim: "") : Text("Ostalo"))
+        .navigationBarTitleDisplayMode(isWide ? .inline : .automatic)
         .onAppear { viewModel.refresh() }
         .confirmationDialog(
             "Obrisati sve preuzete epizode?",

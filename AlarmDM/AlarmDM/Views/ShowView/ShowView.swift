@@ -8,12 +8,12 @@
 import SwiftUI
 
 struct ShowView: View {
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isWideLayout) private var isWide
 
     var body: some View {
         ShowListView()
-            .navigationTitle(widthClass == .regular ? Text(verbatim: "") : Text("Emisije"))
-            .navigationBarTitleDisplayMode(widthClass == .regular ? .inline : .automatic)
+            .navigationTitle(isWide ? Text(verbatim: "") : Text("Emisije"))
+            .navigationBarTitleDisplayMode(isWide ? .inline : .automatic)
     }
 }
 
@@ -26,14 +26,14 @@ struct ShowView: View {
 /// fixing that read the episode cache instead, which is only what has been
 /// fetched, and hid every show that had not published recently.
 struct ShowListView: View {
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isWideLayout) private var isWide
 
     @State private var featured: [Show] = Show.featured
     @State private var archived: [Show] = Show.archived
 
     var body: some View {
         List {
-            if widthClass == .regular {
+            if isWide {
                 Section {
                     Text("Emisije")
                         .font(.largeTitle.bold())

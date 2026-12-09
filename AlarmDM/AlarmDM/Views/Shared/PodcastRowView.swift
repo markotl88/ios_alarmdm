@@ -21,7 +21,7 @@ struct PodcastRowView: View {
     var isCurrent: Bool = false
     var isPlaying: Bool = false
 
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isWideLayout) private var isWide
 
     private var isFinished: Bool { podcast.isPlayed || podcast.hasReachedEnd }
 
@@ -76,7 +76,7 @@ struct PodcastRowView: View {
             // the one playing. A control inside a control is one thing too
             // many on a screen that is also a touch screen, and everything it
             // could do the row already does.
-            if widthClass == .regular || EpisodeRowActions.showsInlineActions {
+            if isWide || EpisodeRowActions.showsInlineActions {
                 Image(systemName: isCurrent && isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: EpisodeRowActions.showsInlineActions ? 20 : 13, weight: .bold))
                     .foregroundColor(Color("primaryLink"))

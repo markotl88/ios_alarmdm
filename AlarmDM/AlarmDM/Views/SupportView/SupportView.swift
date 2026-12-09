@@ -146,7 +146,7 @@ private struct ZoomedCode: Identifiable {
 // MARK: - The screen
 
 struct SupportView: View {
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isWideLayout) private var isWide
 
     /// Which account was copied, not whether one was: there is more than one
     /// on the page now, and only the one that was pressed should say so.
@@ -160,7 +160,7 @@ struct SupportView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                if widthClass == .regular {
+                if isWide {
                     Text("Podrži")
                         .font(.largeTitle.bold())
                         .accessibilityAddTraits(.isHeader)
@@ -180,8 +180,8 @@ struct SupportView: View {
             .padding(20)
         }
         .background(Color("background").ignoresSafeArea())
-        .navigationTitle(widthClass == .regular ? Text(verbatim: "") : Text("Podrži"))
-        .navigationBarTitleDisplayMode(widthClass == .regular ? .inline : .automatic)
+        .navigationTitle(isWide ? Text(verbatim: "") : Text("Podrži"))
+        .navigationBarTitleDisplayMode(isWide ? .inline : .automatic)
         .fullScreenCover(item: $zoomed) { code in
             FullscreenQRView(image: code.image, account: code.account, caption: code.caption)
         }

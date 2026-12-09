@@ -12,7 +12,7 @@ struct PodcastEpisodesView: View {
 
     @StateObject private var viewModel: PodcastEpisodesViewModel
     @EnvironmentObject private var playerViewModel: PlayerViewModel
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isWideLayout) private var isWide
 
     /// Owns its view model. It used to be created inline in ShowListView's body and
     /// held with @ObservedObject, so every re-render threw away the fetched episodes.
@@ -51,7 +51,7 @@ struct PodcastEpisodesView: View {
                     )
                         .contentShape(Rectangle())
                         .onTapGesture {
-                            playerViewModel.activate(podcast, expandingPlayer: widthClass != .regular)
+                            playerViewModel.activate(podcast, expandingPlayer: !isWide)
                         }
                         .onAppear {
                             if podcast == viewModel.visiblePodcasts.last {

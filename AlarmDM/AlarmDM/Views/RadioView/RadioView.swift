@@ -11,7 +11,7 @@ struct RadioView: View {
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var viewModel = RadioViewModel()
     @EnvironmentObject private var playerViewModel: PlayerViewModel
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isWideLayout) private var isWide
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -64,7 +64,7 @@ struct RadioView: View {
                         )
                             .contentShape(Rectangle())
                             .onTapGesture {
-                                playerViewModel.activate(podcast, expandingPlayer: widthClass != .regular)
+                                playerViewModel.activate(podcast, expandingPlayer: !isWide)
                             }
                             .episodeRowActions(
                                 podcast: podcast,
@@ -120,7 +120,6 @@ struct RadioView: View {
     }
 
     /// True on an iPad, on the Mac, and on a large phone held sideways.
-    private var isWide: Bool { widthClass == .regular }
 
     // MARK: - Radio uživo
 

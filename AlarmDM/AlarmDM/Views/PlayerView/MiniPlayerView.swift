@@ -12,15 +12,14 @@ import SwiftUI
 
 struct MiniPlayerView: View {
     @EnvironmentObject var playerViewModel: PlayerViewModel
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isWideLayout) private var isWide
 
-    private var isWide: Bool { widthClass == .regular }
 
     /// Including the two point strip along the top. The root view reserves
     /// exactly this much space above the tab bar, so the number lives here
     /// rather than being written down twice and drifting apart.
-    static func height(for widthClass: UserInterfaceSizeClass?) -> CGFloat {
-        (widthClass == .regular ? 84 : 58) + 2
+    static func height(isWide: Bool) -> CGFloat {
+        (isWide ? 84 : 58) + 2
     }
 
     // The bar is sized for a thumb on a phone. On a Mac or an iPad it is read

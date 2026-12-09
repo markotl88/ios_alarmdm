@@ -12,11 +12,10 @@ import AVKit
 struct FullscreenPlayerView: View {
     @EnvironmentObject var playerViewModel: PlayerViewModel
     @ObservedObject private var radio = RadioCaster.shared
-    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.isWideLayout) private var isWide
 
     @State private var dragOffset: CGFloat = 0
 
-    private var isWide: Bool { widthClass == .regular }
 
     var body: some View {
         Group {
