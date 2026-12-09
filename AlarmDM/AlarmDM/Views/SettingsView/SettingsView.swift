@@ -107,6 +107,7 @@ struct SettingsView: View {
 
     @StateObject private var viewModel = SettingsViewModel()
     @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var flags = FeatureFlags.shared
     @State private var showDeleteConfirmation = false
     @State private var showBookmarkDeleteConfirmation = false
     #if DEBUG
@@ -144,9 +145,19 @@ struct SettingsView: View {
             }
 
             bookmarksSection
-            PushNotificationSettings()
+            // Both of these ship dark and are turned on per device by the
+            // backend - see FeatureFlags. Notifications can later be handed
+            // to everybody without another release; the radio is one person's
+            // own hardware and stays where it is.
+            if flags.push {
+                PushNotificationSettings()
+            }
             networkSection
-            if settings.showsRadioSettings || !settings.radioAddress.isEmpty {
+            // The gesture on the version row still works, so the radio is
+            // reachable without the backend - which is the point of having it
+            // when the radio is the thing being debugged. An address already
+            // typed in keeps the section too.
+            if flags.radio || settings.showsRadioSettings || !settings.radioAddress.isEmpty {
                 radioSection
             }
             statisticsSection
@@ -425,6 +436,23 @@ struct SettingsView: View {
             .contentShape(Rectangle())
             .onTapGesture(count: 7) {
                 withAnimation { settings.showsRadioSettings = true }
+            }
+
+            // The same seven taps hand over the install id, because the phone
+            // that needs enrolling is this app from the App Store - where a
+            // debug-only row would not exist. Verbatim throughout: a row
+            // nobody else can reach has no business in the string catalogue.
+            if settings.showsRadioSettings {
+                Button {
+                    UIPasteboard.general.string = flags.installId
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "Kopiraj install id")
+                        Text(verbatim: "\(String(flags.installId.prefix(8)))… · grupa \(flags.cohort ?? "?")")
+                            .font(.footnote.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
 
             #if DEBUG

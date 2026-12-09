@@ -16,6 +16,7 @@ enum APIRouter: String {
     case firebasePodcasts = "https://us-central1-dasko-i-mladja.cloudfunctions.net/getPodcasts"
     case firebaseLivestream = "https://us-central1-dasko-i-mladja.cloudfunctions.net/getLivestreamUrl"
     case firebaseShows = "https://us-central1-dasko-i-mladja.cloudfunctions.net/getShows"
+    case firebaseFlags = "https://us-central1-dasko-i-mladja.cloudfunctions.net/getFlags"
 
     var url: String {
         self.rawValue
@@ -45,12 +46,18 @@ protocol PodcastServiceProtocol {
     func getLivestream(completion: @escaping (Result<URL, Error>) -> Void)
     /// How many episodes there are of each show. See ShowCatalog.
     func getShows(completion: @escaping (Result<ShowCountsResponse, Error>) -> Void)
+    /// Which features this install gets. See FeatureFlags.
+    func getFlags(installId: String, completion: @escaping (Result<FeatureFlagsResponse, Error>) -> Void)
 }
 
 extension PodcastServiceProtocol {
     /// Defaulted so a stand-in in a test only has to implement what the test
     /// is about.
     func getShows(completion: @escaping (Result<ShowCountsResponse, Error>) -> Void) {
+        completion(.failure(NetworkError.unknown))
+    }
+
+    func getFlags(installId: String, completion: @escaping (Result<FeatureFlagsResponse, Error>) -> Void) {
         completion(.failure(NetworkError.unknown))
     }
 }
@@ -105,6 +112,23 @@ final class PodcastService: PodcastServiceProtocol {
         networkManager.get(url: url, headers: nil, completion: completion)
     }
 
+    func getFlags(installId: String, completion: @escaping (Result<FeatureFlagsResponse, Error>) -> Void) {
+        let address = APIRouter.firebaseFlags.url
+
+        guard var components = URLComponents(string: address) else {
+            completion(.failure(NetworkError.urlNotValid(url: address)))
+            return
+        }
+        components.queryItems = [URLQueryItem(name: "id", value: installId)]
+
+        guard let url = components.url else {
+            completion(.failure(NetworkError.urlNotValid(url: address)))
+            return
+        }
+
+        networkManager.get(url: url, headers: nil, completion: completion)
+    }
+
     // Fetch the Livestream URL from Firebase
     func getLivestream(completion: @escaping (Result<URL, Error>) -> Void) {
         // Assuming you have a Firebase Cloud Function setup to return the livestream URL
@@ -141,6 +165,23 @@ struct PaginationDataResponse<T: Codable>: Codable {
 
 struct LivestreamResponse: Codable {
     let url: String
+}
+
+/// What the backend says this install may see.
+///
+/// Every feature is optional and absent means off: a build that does not know
+/// a flag the server has started sending ignores it, and a build that knows
+/// one the server has stopped sending treats it as off rather than as missing.
+struct FeatureFlagsResponse: Codable {
+    struct Flags: Codable {
+        let push: Bool?
+        let radio: Bool?
+    }
+
+    /// Which group the backend put this install in. Nothing in the app branches
+    /// on it - it is here so a log line can say why a feature is on.
+    let cohort: String?
+    let flags: Flags
 }
 
 /// What getShows answers: every show key the feed produces, with how many

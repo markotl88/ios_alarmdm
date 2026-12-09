@@ -46,6 +46,7 @@
 		AA0000000000000000000105 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000106 /* PrivacyInfo.xcprivacy */; };
 		AA0000000000000000000107 /* PodcastRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000108 /* PodcastRepository.swift */; };
 		AA00000000000000000001FB /* ShowCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000001FC /* ShowCatalog.swift */; };
+		AA00000000000000000001FD /* FeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000001FE /* FeatureFlags.swift */; };
 		AA0000000000000000000109 /* SupportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000010A /* SupportView.swift */; };
 		AA000000000000000000010C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000010D /* SettingsView.swift */; };
 		AA000000000000000000010F /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000110 /* AppSettings.swift */; };
@@ -154,6 +155,7 @@ AB314000000000000000000B = {isa = PBXBuildFile; fileRef = AB31400000000000000000
 		AA0000000000000000000106 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AA0000000000000000000108 /* PodcastRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastRepository.swift; sourceTree = "<group>"; };
 		AA00000000000000000001FC /* ShowCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowCatalog.swift; sourceTree = "<group>"; };
+		AA00000000000000000001FE /* FeatureFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureFlags.swift; sourceTree = "<group>"; };
 		AA000000000000000000010A /* SupportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportView.swift; sourceTree = "<group>"; };
 		AA000000000000000000010D /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000110 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
@@ -266,6 +268,7 @@ AB314000000000000000000A = {isa = PBXFileReference; lastKnownFileType = text.pli
 				4D16A32A305849B600A6FEEA /* EpisodeStateEntity.swift */,
 				AA0000000000000000000108 /* PodcastRepository.swift */,
 				AA00000000000000000001FC /* ShowCatalog.swift */,
+				AA00000000000000000001FE /* FeatureFlags.swift */,
 			);
 			path = Store;
 			sourceTree = "<group>";
@@ -643,6 +646,7 @@ AB314000000000000000000A = {isa = PBXFileReference; lastKnownFileType = text.pli
 				AA0000000000000000000109 /* SupportView.swift in Sources */,
 				AA0000000000000000000107 /* PodcastRepository.swift in Sources */,
 				AA00000000000000000001FB /* ShowCatalog.swift in Sources */,
+				AA00000000000000000001FD /* FeatureFlags.swift in Sources */,
 				AA0000000000000000000103 /* AppConstants.swift in Sources */,
 				AA0000000000000000000101 /* PlaybackEngine.swift in Sources */,
 				AA00000000000000000001F5 /* ListeningRecorder.swift in Sources */,

@@ -44,6 +44,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         ListeningRecorder.shared.start()
         ListeningAdopter.shared.start()
         ShowCatalog.shared.start()
+        FeatureFlags.shared.start()
         RadioCaster.shared.start()
         Analytics.start()
         return true
