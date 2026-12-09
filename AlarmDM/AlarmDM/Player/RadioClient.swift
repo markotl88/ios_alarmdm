@@ -256,6 +256,26 @@ final class RadioCaster: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
 
+    /// Bumped whenever access to the radio changes.
+    ///
+    /// The getter below checks the flag when it hands out a client, which is
+    /// the moment an operation starts - and an operation is a request, an
+    /// await, and then a decision made on the answer. Access can go away in
+    /// the middle of that, and the Task is holding its own client by then. So
+    /// everything that waits reads this before it acts: an answer from before
+    /// a revocation moves nothing, and switching the flag off and straight
+    /// back on does not revive whatever was in the air in between.
+    private var access = 0
+    private var sending: Task<Void, Never>?
+    private var takingBack: Task<Void, Never>?
+    private var polling: Task<Void, Never>?
+
+    /// Whether an operation that began at `generation` may still act. Read on
+    /// the main queue, which is the only place `access` changes.
+    private func mayContinue(_ generation: Int) -> Bool {
+        generation == access && FeatureFlags.shared.radio
+    }
+
     init(settings: AppSettings = .shared,
          engine: PlaybackEngineType = PlaybackEngine.shared,
          episodes: PodcastRepository = .shared,
@@ -301,9 +321,15 @@ final class RadioCaster: ObservableObject {
             .filter { !$0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
+                guard let self else { return }
                 AppLog.write(.radio, "the radio is no longer this install's, stopping")
-                self?.objectWillChange.send()
-                self?.stopFollowing()
+                self.access += 1
+                self.sending?.cancel()
+                self.takingBack?.cancel()
+                self.polling?.cancel()
+                self.isSending = false
+                self.objectWillChange.send()
+                self.stopFollowing()
             }
             .store(in: &cancellables)
     }
@@ -420,27 +446,34 @@ final class RadioCaster: ObservableObject {
 
         let name = source.title
         let position = startPosition(for: source)
+        let generation = access
         isSending = true
 
-        Task { [weak self] in
+        sending?.cancel()
+        sending = Task { [weak self] in
             do {
                 try await client.play(streamURL: stream, name: name, startingAt: position)
                 AppLog.write(.radio, "sent \(name) to \(client.baseURL.absoluteString)")
                 DispatchQueue.main.async {
-                    self?.sent = name
-                    self?.isSending = false
+                    // A handover that landed after access went away must not
+                    // pause what is playing here or start a timer: as far as
+                    // this install is concerned the radio no longer exists.
+                    guard let self, self.mayContinue(generation) else { return }
+                    self.sent = name
+                    self.isSending = false
                     // A handover, not a second copy: the same show a second
                     // apart in one room is worse than either alone. Paused
                     // rather than stopped, so the bar stays and it can be
                     // taken back.
-                    self?.pauseHere()
-                    self?.follow(source, at: stream)
+                    self.pauseHere()
+                    self.follow(source, at: stream)
                 }
             } catch {
                 AppLog.write(.radio, "sending \(name) to \(client.baseURL.absoluteString) failed: \(error.localizedDescription)")
                 DispatchQueue.main.async {
-                    self?.failure = error.localizedDescription
-                    self?.isSending = false
+                    guard let self, self.mayContinue(generation) else { return }
+                    self.failure = error.localizedDescription
+                    self.isSending = false
                 }
             }
         }
@@ -559,14 +592,21 @@ final class RadioCaster: ObservableObject {
         // straight back into takeBackIfItIsOurs, and a handover still on the
         // books would send it round again.
         forgetHandover()
+        let generation = access
         isSending = true
 
-        Task { [weak self] in
+        takingBack?.cancel()
+        takingBack = Task { [weak self] in
             // Asked for now rather than read from the row: the recorded
             // position lags by up to one asking interval, and coming back
             // twenty seconds behind is the kind of small wrongness nobody can
             // explain afterwards.
             let position = await Self.positionOnTheRadio(client, handedTo: url)
+
+            // Access can go away while that answer is on its way, and the next
+            // line is a command to the radio. Cancellation is what carries the
+            // revocation into a Task already holding its own client.
+            guard !Task.isCancelled else { return }
 
             do {
                 try await client.pause()
@@ -575,8 +615,9 @@ final class RadioCaster: ObservableObject {
             }
 
             DispatchQueue.main.async {
-                self?.isSending = false
-                self?.carryOnHere(episode, at: position, url: url, fromTheStart: resumingHere)
+                guard let self, self.mayContinue(generation) else { return }
+                self.isSending = false
+                self.carryOnHere(episode, at: position, url: url, fromTheStart: resumingHere)
             }
         }
     }
@@ -644,12 +685,24 @@ final class RadioCaster: ObservableObject {
             return
         }
 
-        Task { [weak self] in
+        let generation = access
+        polling?.cancel()
+        polling = Task { [weak self] in
             do {
                 let status = try await client.status()
-                DispatchQueue.main.async { self?.note(status, for: episode, sentTo: url) }
+                guard !Task.isCancelled else { return }
+                DispatchQueue.main.async {
+                    // A position answered before access went away is not ours
+                    // to write down afterwards.
+                    guard let self, self.mayContinue(generation) else { return }
+                    self.note(status, for: episode, sentTo: url)
+                }
             } catch {
-                DispatchQueue.main.async { self?.noteNoAnswer(error) }
+                guard !Task.isCancelled else { return }
+                DispatchQueue.main.async {
+                    guard let self, self.mayContinue(generation) else { return }
+                    self.noteNoAnswer(error)
+                }
             }
         }
     }

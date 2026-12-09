@@ -69,6 +69,28 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
     private var wantsEpisodes: Bool { episodes && offered }
     private var wantsPush: Bool { wantsAnnouncements || wantsEpisodes }
 
+    /// Whether this install is believed to hold a topic subscription, as the
+    /// last completed operation left it.
+    ///
+    /// Persisted, because taking a subscription down has to survive being
+    /// interrupted. Written before subscribing and cleared only after a clean
+    /// teardown: an unsubscribe that never ran is worth retrying, and a
+    /// redundant one costs one request.
+    private var subscribed: Bool {
+        get { UserDefaults.standard.bool(forKey: "push.subscribed") }
+        set { UserDefaults.standard.set(newValue, forKey: "push.subscribed") }
+    }
+
+    /// Something is subscribed that should not be, and it is this launch's job
+    /// to undo it.
+    ///
+    /// The whole reason this exists: with the flag off, nothing wanted an APNs
+    /// token, so nothing asked for one, so FCM had no token to unsubscribe
+    /// with - and an interrupted teardown was never finished. The feature
+    /// looked switched off and notifications kept arriving, with no switch
+    /// left anywhere to turn them off.
+    private var needsTeardown: Bool { subscribed && !(wantsPush && allowed) }
+
     private func topic(_ kind: String) -> String {
         #if DEBUG
         return "ios_dev_\(kind)"
@@ -112,10 +134,17 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
         // answer to three different questions - never asked, asked and
         // refused, asked and still waiting - and they want different fixes.
         AppLog.write(.network, "push refresh: authorization \(status.rawValue), offered \(offered), "
-            + "announcements \(announcements), episodes \(episodes) -> "
-            + (allowed && wantsPush ? "registering with apns" : "not registering"))
+            + "announcements \(announcements), episodes \(episodes), subscribed \(subscribed) -> "
+            + ((allowed && wantsPush) ? "registering with apns"
+                : needsTeardown ? "registering with apns to unsubscribe" : "not registering"))
 
-        if allowed && wantsPush { UIApplication.shared.registerForRemoteNotifications() }
+        // Also when the feature is off and a subscription is still out there:
+        // the token is what an unsubscribe travels on. Registering is not
+        // unregistering - nothing here touches the APNs registration other
+        // subsystems, CloudKit among them, depend on.
+        if (allowed && wantsPush) || needsTeardown {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
         synchronize()
     }
 
@@ -149,8 +178,11 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
         Messaging.messaging().apnsToken = token
         hasAPNsToken = true
         AppLog.write(.network, "apns token received, \(token.count) bytes")
-        Messaging.messaging().isAutoInitEnabled = wantsPush && allowed
-        guard wantsPush && allowed else { synchronize(); return }
+        // A teardown needs a token as much as a subscription does, so auto-init
+        // stays on while there is one to finish.
+        let needsToken = (wantsPush && allowed) || needsTeardown
+        Messaging.messaging().isAutoInitEnabled = needsToken
+        guard needsToken else { synchronize(); return }
         Messaging.messaging().token { token, error in
             Task { @MainActor in
                 if let error { self.registrationFailed(error) } else { self.noteToken(token); self.synchronize() }
@@ -206,6 +238,10 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
                 needsSync = false
                 guard Messaging.messaging().fcmToken != nil else { continue }
                 do {
+                    // Noted before the first subscribe rather than after the
+                    // last: if this throws halfway, the next launch has to
+                    // assume there is something to take down.
+                    if wantsPush && allowed { subscribed = true }
                     // Serial operations ensure a quick on/off cannot leave an
                     // older subscribe completing after the user's unsubscribe.
                     for (kind, enabled) in [("announcements", wantsAnnouncements), ("episodes", wantsEpisodes)] {
@@ -215,6 +251,7 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
                             try await Messaging.messaging().unsubscribe(fromTopic: topic(kind))
                         }
                     }
+                    subscribed = wantsPush && allowed
                     Messaging.messaging().isAutoInitEnabled = wantsPush && allowed
                     failure = nil
                 } catch {
