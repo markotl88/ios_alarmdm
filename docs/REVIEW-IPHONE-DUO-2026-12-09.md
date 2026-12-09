@@ -38,3 +38,21 @@ Logovi: /tmp/alarmdm-duo-release.log i /tmp/alarmdm-duo-tests.log.
 ## Prethodni Firebase deploy
 
 Postojeći deploy log potvrđuje uspešno kreiranje getFlags i notifyNewEpisodes i objavu Firestore pravila. Kreirana je default baza u us-central1. CLI je prijavio problem sa čišćenjem build image-a posle uspešnog deploy-a. Provera prve zakazane isporuke/baseline dokumenta nije završena u ovom review-u.
+
+## Ponovna provera posle 05cd297 / bf17c50
+
+Prethodni P2 nalaz zatvoren je uklanjanjem shellWidth i praga sidebarNeeds. Shell ponovo zavisi isključivo od horizontalSizeClass, kao na release liniji; WidthAwareLayout ostaje unutar obe shell grane i prilagođava environment prema raspoloživoj širini kolone. Uklonjen je novi uzrok promene identiteta navigacionog stabla pri prelasku preko 700 pt unutar iste size class. Refaktor navigacije nije potreban za zatvaranje ovog nalaza.
+
+- Release build bez potpisivanja: PASS.
+- AlarmDMTests direktno na iPhone Duo simulatoru, iOS 27.2: 159/159 PASS, TEST SUCCEEDED.
+- git diff --check: PASS.
+- Testovi ne predstavljaju interaktivnu proveru fold/unfold navigacije ili svih položaja i Dynamic Type veličina.
+- Duo grana ostaje nemergeovana i nije pushovana u ovom prolazu. Izvorni kod nije menjan.
+
+Logovi: /tmp/alarmdm-duo-fixed-release.log i /tmp/alarmdm-duo-fixed-tests.log.
+
+### Read-only provera Firebase stanja
+
+pushState/episodes postoji (HTTP 200), startedAt = 2026-12-09T13:33:07.021Z, odnosno 14:33:07 Europe/Stockholm. Scheduler firebase-schedule-notifyNewEpisodes-us-central1 je ENABLED, raspored every 15 minutes; poslednji pokušaj u trenutku provere je 2026-12-09T20:48:02.044878Z, bez prikazane greške u statusu.
+
+config/flags ne postoji (HTTP 404). Poziv javnog getFlags endpoint-a za testni UUID vratio je cohort b i push:false, radio:false. Flagovi, raspored i funkcije nisu menjani tokom ove provere. Postojanje baseline-a ne dokazuje APNs isporuku na fizički uređaj niti broj pretplaćenih uređaja.
