@@ -94,16 +94,6 @@ struct RootView: View {
         // instead of working it out from its size class, so none of them can
         // lay itself out for a shape the shell is not in.
         .environment(\.isWideLayout, isWide)
-        .background {
-            // Measured behind everything rather than wrapped around it: a
-            // GeometryReader in the way would change the layout it is there
-            // to describe.
-            GeometryReader { proxy in
-                Color.clear.onChange(of: proxy.size.width, initial: true) { _, width in
-                    shellWidth = width
-                }
-            }
-        }
         .onPreferenceChange(TabBarHeight.self) { height in
             tabBarHeight = height
         }
@@ -176,29 +166,25 @@ struct RootView: View {
         }
     }
 
-    /// The window's own width, once it has been measured.
-    @State private var shellWidth: CGFloat?
     /// What the tab bar reported last. The default matches the key's.
     @State private var tabBarHeight: CGFloat = 60
 
-    /// Below this there is not enough width for a sidebar and a column of
-    /// episodes to both be worth having.
-    private static let sidebarNeeds: CGFloat = 700
-
     /// Whether to put navigation down the side.
     ///
-    /// The size class alone is not the question. A folding phone reports
-    /// `.regular` on its inner display in both postures, so half-folded it
-    /// got the same sidebar as flat, with the episode list squeezed into what
-    /// was left: titles across three lines, dates cut off. The width is what
-    /// decides whether two columns fit, so the width is what is asked. Until
-    /// the first measurement arrives the size class stands in, which is what
-    /// the app did before and is right on everything that does not fold.
-    private var isWide: Bool {
-        guard widthClass == .regular else { return false }
-        guard let shellWidth else { return true }
-        return shellWidth >= Self.sidebarNeeds
-    }
+    /// The size class, and nothing else. This was briefly a width threshold
+    /// as well, on the theory that a folding phone half shut has too little
+    /// room for a sidebar - and the device turned out not to work that way:
+    /// the inner display keeps its full width in every pose, so the sidebar
+    /// takes one leaf of the book and the screen takes the other, which is
+    /// what Apple's own apps do there. The threshold never fired on the
+    /// device it was written for, and it fired where nothing asked it to: at
+    /// a width crossed by resizing a window, where it swapped one shell for
+    /// the other inside the same size class. That swap replaces the
+    /// navigation stack, and an open episode list went back to the start.
+    ///
+    /// Whether a screen has room for its wide shape is a separate question,
+    /// asked of the column the screen is in - see WidthAwareLayout.
+    private var isWide: Bool { widthClass == .regular }
 
     // MARK: - The shell
 
