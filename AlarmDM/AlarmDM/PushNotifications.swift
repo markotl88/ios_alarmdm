@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 import UserNotifications
@@ -52,7 +53,21 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
     private var syncing = false
     private var needsSync = false
     private var observer: NSObjectProtocol?
-    private var wantsPush: Bool { announcements || episodes }
+    private var flagChange: AnyCancellable?
+
+    /// Whether this install is offered notifications at all - see FeatureFlags.
+    ///
+    /// Kept apart from what the person asked for, and deliberately not folded
+    /// into it: a flag taken away has to unsubscribe and stop registering, but
+    /// it must not forget that a switch was on. Handing the feature back should
+    /// hand it back as it was, not as new. Hiding the section was never enough
+    /// on its own - a subscription outlives the row that made it, and the one
+    /// thing worse than no switch is notifications with no switch left to turn
+    /// them off.
+    private var offered: Bool { FeatureFlags.shared.push }
+    private var wantsAnnouncements: Bool { announcements && offered }
+    private var wantsEpisodes: Bool { episodes && offered }
+    private var wantsPush: Bool { wantsAnnouncements || wantsEpisodes }
 
     private func topic(_ kind: String) -> String {
         #if DEBUG
@@ -79,6 +94,13 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
         observer = NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { _ in Task { @MainActor in await self.refresh() } }
+        // The flag arrives over the network, after this has already decided
+        // once. Deciding again when it lands is what makes revoking it
+        // actually unsubscribe, rather than at the next launch.
+        flagChange = FeatureFlags.shared.$push
+            .removeDuplicates()
+            .dropFirst()
+            .sink { _ in Task { @MainActor in await self.refresh() } }
         Task { await refresh() }
     }
 
@@ -89,7 +111,7 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
         // Every decision this makes, in one line. Silence used to be the
         // answer to three different questions - never asked, asked and
         // refused, asked and still waiting - and they want different fixes.
-        AppLog.write(.network, "push refresh: authorization \(status.rawValue), "
+        AppLog.write(.network, "push refresh: authorization \(status.rawValue), offered \(offered), "
             + "announcements \(announcements), episodes \(episodes) -> "
             + (allowed && wantsPush ? "registering with apns" : "not registering"))
 
@@ -186,7 +208,7 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
                 do {
                     // Serial operations ensure a quick on/off cannot leave an
                     // older subscribe completing after the user's unsubscribe.
-                    for (kind, enabled) in [("announcements", announcements), ("episodes", episodes)] {
+                    for (kind, enabled) in [("announcements", wantsAnnouncements), ("episodes", wantsEpisodes)] {
                         if enabled && allowed {
                             try await Messaging.messaging().subscribe(toTopic: topic(kind))
                         } else {
@@ -207,8 +229,10 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let kind = notification.request.content.userInfo["kind"] as? String
         Task { @MainActor in
-            let enabled = kind == "episode" ? self.episodes : self.announcements
-            completionHandler(enabled ? [.banner, .list, .sound] : [])
+            // Both switches, and the flag over them: one that arrives after the
+            // feature was taken away is not shown.
+            let asked = kind == "episode" ? self.episodes : self.announcements
+            completionHandler(asked && self.offered ? [.banner, .list, .sound] : [])
         }
     }
 

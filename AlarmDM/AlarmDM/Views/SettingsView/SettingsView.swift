@@ -110,9 +110,12 @@ struct SettingsView: View {
     @ObservedObject private var flags = FeatureFlags.shared
     @State private var showDeleteConfirmation = false
     @State private var showBookmarkDeleteConfirmation = false
-    #if DEBUG
+    // Not under DEBUG: the radio section is drawn in a Release build too, for
+    // the one install the flag names, and a flag is read while the app runs -
+    // it cannot take a reference out of a build that has already happened.
     @State private var isCheckingRadio = false
     @State private var radioCheck: String?
+    #if DEBUG
     @State private var showEraseConfirmation = false
     @State private var eraseReport: String?
     #endif

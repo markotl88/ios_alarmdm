@@ -287,6 +287,25 @@ final class RadioCaster: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.takeBackIfItIsOurs() }
             .store(in: &cancellables)
+
+        // Losing the flag has to stop what is already in motion. Everything
+        // else goes through `client` and simply stops answering, but a timer
+        // started before the flag went away would go on firing, and a player
+        // already on screen observes this object and not the flags - so it
+        // would keep a button that can no longer do anything. The handover
+        // itself is left on the books: the radio is still playing what it was
+        // given, and this is not the way to silence it.
+        FeatureFlags.shared.$radio
+            .removeDuplicates()
+            .dropFirst()
+            .filter { !$0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                AppLog.write(.radio, "the radio is no longer this install's, stopping")
+                self?.objectWillChange.send()
+                self?.stopFollowing()
+            }
+            .store(in: &cancellables)
     }
 
     /// Whether to show anything about a radio at all: this install has to be
@@ -297,7 +316,7 @@ final class RadioCaster: ObservableObject {
     /// button whose only possible outcome is an error, which is worse than no
     /// button - so the flag is checked here rather than at each of the three
     /// places that draw a control, and nothing can be reached past it.
-    var isConfigured: Bool { FeatureFlags.shared.radio && client != nil }
+    var isConfigured: Bool { client != nil }
 
     /// Accepts `fmradio.local`, `192.168.1.81` and `http://192.168.1.81:8080`
     /// alike, because all three are what somebody types.
@@ -311,7 +330,12 @@ final class RadioCaster: ObservableObject {
     }
 
     private var client: RadioClient? {
-        guard let url = Self.url(from: settings.radioAddress) else { return nil }
+        // The flag here rather than at each caller: sending, checking, taking
+        // back and asking where it got to all come through this, so one line
+        // stops every one of them the moment access goes away - a timer that
+        // was already running included.
+        guard FeatureFlags.shared.radio,
+              let url = Self.url(from: settings.radioAddress) else { return nil }
         var client = RadioClient()
         client.baseURL = url
         return client
@@ -462,6 +486,10 @@ final class RadioCaster: ObservableObject {
     /// it reaches the other devices through iCloud and the episode resumes in
     /// the right place wherever it is opened next.
     private func follow(_ source: PlaybackSource, at url: URL) {
+        // A handover that was in flight when access went away lands here, and
+        // would otherwise start a timer the revocation came too early to stop.
+        guard FeatureFlags.shared.radio else { return }
+
         handedOver = url
         defaults.set(url.absoluteString, forKey: Remembered.url)
         defaults.set(source.podcast?.id.uuidString, forKey: Remembered.episode)
