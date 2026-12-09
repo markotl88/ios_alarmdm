@@ -289,10 +289,15 @@ final class RadioCaster: ObservableObject {
             .store(in: &cancellables)
     }
 
-    /// Whether there is an address to send to at all. Nothing about the radio
-    /// is shown until there is: most people do not own one, and a button whose
-    /// only outcome is an error is worse than no button.
-    var isConfigured: Bool { client != nil }
+    /// Whether to show anything about a radio at all: this install has to be
+    /// one the backend says the radio is for, and there has to be an address
+    /// to send to.
+    ///
+    /// There is one of these radios in the world. Everybody else gets a
+    /// button whose only possible outcome is an error, which is worse than no
+    /// button - so the flag is checked here rather than at each of the three
+    /// places that draw a control, and nothing can be reached past it.
+    var isConfigured: Bool { FeatureFlags.shared.radio && client != nil }
 
     /// Accepts `fmradio.local`, `192.168.1.81` and `http://192.168.1.81:8080`
     /// alike, because all three are what somebody types.
@@ -329,6 +334,7 @@ final class RadioCaster: ObservableObject {
     func start() {
         guard let remembered = defaults.string(forKey: Remembered.url),
               let url = URL(string: remembered),
+              isConfigured,
               let client else {
             forgetHandover()
             return

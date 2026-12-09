@@ -17,7 +17,7 @@ final class AppSettings: ObservableObject {
         static let downloadsOverWiFiOnly = "downloadsOverWiFiOnly"
         static let suppressesUsageStatistics = "suppressesUsageStatistics"
         static let radioAddress = "radioAddress"
-        static let showsRadioSettings = "showsRadioSettings"
+        static let showsInstallId = "showsInstallId"
     }
 
     private let defaults: UserDefaults
@@ -95,19 +95,19 @@ final class AppSettings: ObservableObject {
         Binding(get: { self.radioAddress }, set: { self.radioAddress = $0 })
     }
 
-    /// Whether the radio field is even shown. Off until somebody goes looking
-    /// for it - see the version row in SettingsView.
+    /// Whether this install's id is shown. Off until somebody goes looking for
+    /// it - see the version row in SettingsView.
     ///
-    /// The radio is one person's own hardware. A field for its address sitting
-    /// in everybody else's settings is a question nobody asked, and an empty
-    /// one is worse than none: it reads as something broken, or as something
-    /// they are missing out on. Stays on once found, so it survives a restart
-    /// and an address cleared by hand.
-    var showsRadioSettings: Bool {
-        get { defaults.bool(forKey: Key.showsRadioSettings) }
+    /// All it reveals is a UUID, which is useless to whoever reads it: it does
+    /// something only once it is in the list on the backend. It used to reveal
+    /// the radio as well, and no longer does - the radio is one person's own
+    /// hardware, and a gesture anybody can perform is not a way to keep it
+    /// that way. Stays on once found, so it survives a restart.
+    var showsInstallId: Bool {
+        get { defaults.bool(forKey: Key.showsInstallId) }
         set {
             objectWillChange.send()
-            defaults.set(newValue, forKey: Key.showsRadioSettings)
+            defaults.set(newValue, forKey: Key.showsInstallId)
         }
     }
 }

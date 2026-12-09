@@ -29,7 +29,10 @@ import UIKit
 /// therefore the app exactly as it shipped, which is the right way round: a
 /// feature nobody can see is a disappointment, a feature that appears and then
 /// breaks is a bug report.
-@MainActor
+///
+/// Not isolated to the main actor, so RadioCaster can ask whether the radio is
+/// meant for this install without hopping - the same shape AppSettings has.
+/// Everything published is written on main; `installId` never changes.
 final class FeatureFlags: ObservableObject {
 
     static let shared = FeatureFlags()
@@ -82,13 +85,13 @@ final class FeatureFlags: ObservableObject {
         // testing it will be looking at the screen.
         observer = NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
-        ) { _ in Task { @MainActor in self.refresh() } }
+        ) { [weak self] _ in self?.refresh() }
     }
 
     func refresh() {
         service.getFlags(installId: installId) { [weak self] result in
             guard case .success(let response) = result else { return }
-            Task { @MainActor in self?.apply(response) }
+            DispatchQueue.main.async { self?.apply(response) }
         }
     }
 

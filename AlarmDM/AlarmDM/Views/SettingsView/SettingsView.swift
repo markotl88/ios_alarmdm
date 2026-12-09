@@ -153,11 +153,11 @@ struct SettingsView: View {
                 PushNotificationSettings()
             }
             networkSection
-            // The gesture on the version row still works, so the radio is
-            // reachable without the backend - which is the point of having it
-            // when the radio is the thing being debugged. An address already
-            // typed in keeps the section too.
-            if flags.radio || settings.showsRadioSettings || !settings.radioAddress.isEmpty {
+            // The flag and nothing else. There is one of these radios and it
+            // belongs to one person: a gesture anybody can perform, or an
+            // address left behind in the defaults, would both hand the section
+            // to someone it means nothing to.
+            if flags.radio {
                 radioSection
             }
             statisticsSection
@@ -435,14 +435,16 @@ struct SettingsView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture(count: 7) {
-                withAnimation { settings.showsRadioSettings = true }
+                withAnimation { settings.showsInstallId = true }
             }
 
-            // The same seven taps hand over the install id, because the phone
-            // that needs enrolling is this app from the App Store - where a
-            // debug-only row would not exist. Verbatim throughout: a row
-            // nobody else can reach has no business in the string catalogue.
-            if settings.showsRadioSettings {
+            // Seven taps on the version hand over the install id, because the
+            // phone that needs enrolling is this app from the App Store, where
+            // a debug-only row would not exist. Safe to leave findable: the id
+            // does nothing until it is in the list on the backend. Verbatim
+            // throughout - a row nobody looks for has no business in the
+            // string catalogue.
+            if settings.showsInstallId {
                 Button {
                     UIPasteboard.general.string = flags.installId
                 } label: {
