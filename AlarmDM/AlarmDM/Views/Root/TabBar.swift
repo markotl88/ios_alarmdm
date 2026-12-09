@@ -6,6 +6,21 @@
 
 import SwiftUI
 
+/// How tall the bar turned out to be.
+///
+/// It is four labels with padding, so its height follows the text size the
+/// reader chose - and whatever is above it has to leave exactly that much
+/// room. The number used to be written down as 60 in two places, which is
+/// right for one text size on one device and wrong everywhere else; being
+/// wrong by a few points is the mini player sitting over the last row of a
+/// list on a screen that has few rows to spare.
+struct TabBarHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 60
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
 struct TabBar: View {
     @Binding var currentItem: TabBarItem
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -36,6 +51,11 @@ struct TabBar: View {
                 Rectangle().fill(.regularMaterial).ignoresSafeArea(edges: .bottom)
             } else {
                 Color(UIColor.systemBackground).ignoresSafeArea(edges: .bottom)
+            }
+        }
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: TabBarHeight.self, value: proxy.size.height)
             }
         }
         .foregroundColor(Color.primary)

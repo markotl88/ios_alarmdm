@@ -88,6 +88,19 @@ struct RootView: View {
                 .zIndex(20)
             }
         }
+        .background {
+            // Measured behind everything rather than wrapped around it: a
+            // GeometryReader in the way would change the layout it is there
+            // to describe.
+            GeometryReader { proxy in
+                Color.clear.onChange(of: proxy.size.width, initial: true) { _, width in
+                    shellWidth = width
+                }
+            }
+        }
+        .onPreferenceChange(TabBarHeight.self) { height in
+            tabBarHeight = height
+        }
         .animation(.easeInOut(duration: 0.3), value: playerViewModel.isExpanded)
         .environmentObject(playerViewModel)
         .sheet(item: $push.destination) { destination in
@@ -157,7 +170,29 @@ struct RootView: View {
         }
     }
 
-    private var isWide: Bool { widthClass == .regular }
+    /// The window's own width, once it has been measured.
+    @State private var shellWidth: CGFloat?
+    /// What the tab bar reported last. The default matches the key's.
+    @State private var tabBarHeight: CGFloat = 60
+
+    /// Below this there is not enough width for a sidebar and a column of
+    /// episodes to both be worth having.
+    private static let sidebarNeeds: CGFloat = 700
+
+    /// Whether to put navigation down the side.
+    ///
+    /// The size class alone is not the question. A folding phone reports
+    /// `.regular` on its inner display in both postures, so half-folded it
+    /// got the same sidebar as flat, with the episode list squeezed into what
+    /// was left: titles across three lines, dates cut off. The width is what
+    /// decides whether two columns fit, so the width is what is asked. Until
+    /// the first measurement arrives the size class stands in, which is what
+    /// the app did before and is right on everything that does not fold.
+    private var isWide: Bool {
+        guard widthClass == .regular else { return false }
+        guard let shellWidth else { return true }
+        return shellWidth >= Self.sidebarNeeds
+    }
 
     // MARK: - The shell
 
@@ -228,7 +263,7 @@ struct RootView: View {
                 Spacer().frame(height: playerViewModel.isPresented && !playerViewModel.isExpanded
                                ? MiniPlayerView.height(for: widthClass)
                                : 0)
-                Spacer().frame(height: 60) // fiksna visina lažnog tab bara
+                Spacer().frame(height: tabBarHeight)
             }
 
             VStack(spacing: 0) {
@@ -266,7 +301,7 @@ struct RootView: View {
     private var toastBottomInset: CGFloat {
         guard !playerViewModel.isExpanded else { return 32 }
         let miniPlayer = playerViewModel.isPresented ? MiniPlayerView.height(for: widthClass) : 0
-        let tabBar: CGFloat = isWide ? 0 : 60
+        let tabBar: CGFloat = isWide ? 0 : tabBarHeight
         return tabBar + miniPlayer + 8
     }
 
