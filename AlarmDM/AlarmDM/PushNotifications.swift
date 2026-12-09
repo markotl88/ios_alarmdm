@@ -237,22 +237,42 @@ final class PushNotifications: NSObject, ObservableObject, MessagingDelegate, UN
             while needsSync {
                 needsSync = false
                 guard Messaging.messaging().fcmToken != nil else { continue }
+
+                // One reading of the intent for the whole pass, operations and
+                // bookkeeping alike.
+                //
+                // A flag or a switch can change while a subscribe is in the
+                // air, and that has to schedule another pass - not rewrite
+                // what this one did with an intent it never acted on. Reading
+                // it twice is how a pass that subscribed both topics came to
+                // record that nothing was subscribed: the next pass then
+                // failed to unsubscribe, found no marker to keep, and the
+                // launch after that had no reason to ask for the token an
+                // unsubscribe travels on. Two remote subscriptions, and
+                // nothing anywhere that knew.
+                let wanted = (announcements: wantsAnnouncements && allowed,
+                              episodes: wantsEpisodes && allowed)
+                let wantedAny = wanted.announcements || wanted.episodes
+
                 do {
                     // Noted before the first subscribe rather than after the
                     // last: if this throws halfway, the next launch has to
                     // assume there is something to take down.
-                    if wantsPush && allowed { subscribed = true }
+                    if wantedAny { subscribed = true }
                     // Serial operations ensure a quick on/off cannot leave an
                     // older subscribe completing after the user's unsubscribe.
-                    for (kind, enabled) in [("announcements", wantsAnnouncements), ("episodes", wantsEpisodes)] {
-                        if enabled && allowed {
+                    for (kind, enabled) in [("announcements", wanted.announcements), ("episodes", wanted.episodes)] {
+                        if enabled {
                             try await Messaging.messaging().subscribe(toTopic: topic(kind))
                         } else {
                             try await Messaging.messaging().unsubscribe(fromTopic: topic(kind))
                         }
                     }
-                    subscribed = wantsPush && allowed
-                    Messaging.messaging().isAutoInitEnabled = wantsPush && allowed
+                    // Cleared by the pass that actually unsubscribed both and
+                    // threw nothing. A teardown that failed keeps the marker,
+                    // so the next launch tries again.
+                    subscribed = wantedAny
+                    Messaging.messaging().isAutoInitEnabled = wantedAny
                     failure = nil
                 } catch {
                     failure = String(localized: "Podešavanja obaveštenja nisu sačuvana na serveru. Pokušaj ponovo.")
