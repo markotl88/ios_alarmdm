@@ -893,6 +893,16 @@
         }
       }
     },
+    "Politika privatnosti" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy policy"
+          }
+        }
+      }
+    },
     "Obaveštenja" : {
       "localizations" : {
         "en" : {

@@ -73,6 +73,13 @@ enum AppLanguage {
         isForcingThisLaunch ? Locale(identifier: serbian) : .current
     }
 
+    /// Whether the app is speaking English right now - for the few links that
+    /// exist in both languages, such as the privacy policy. The forced first
+    /// launch is Serbian whatever the bundle says.
+    static var isEnglish: Bool {
+        !isForcingThisLaunch && (Bundle.main.preferredLocalizations.first?.hasPrefix("en") ?? false)
+    }
+
     /// What the app is speaking right now, in that language.
     static var currentName: String {
         let code = Bundle.main.preferredLocalizations.first ?? serbian

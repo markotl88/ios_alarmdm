@@ -126,6 +126,13 @@ struct SettingsView: View {
 
     private enum Links {
         static let about = URL(string: "https://www.daskoimladja.com/o-nama.php")!
+        /// Hosted with the backend (Firebase Hosting, project dasko-i-mladja);
+        /// the English page is the same policy in English.
+        static var privacy: URL {
+            URL(string: AppLanguage.isEnglish
+                ? "https://dasko-i-mladja.web.app/privacy/en/"
+                : "https://dasko-i-mladja.web.app/privacy/")!
+        }
         static let shop = URL(string: "https://daskoimladja.bigcartel.com/")!
         static let instagram = URL(string: "https://www.instagram.com/daskoimladja")!
         /// The studio number, as it already lives in AppConstants.
@@ -409,6 +416,14 @@ struct SettingsView: View {
                 openURL(supportMailURL())
             } label: {
                 externalRow("Kontaktiraj autora", systemImage: "envelope")
+            }
+
+            // Inside the app, like O nama; the page itself links out to mail
+            // and to Aptabase, which leave for Mail and Safari.
+            NavigationLink {
+                WebPageView(url: Links.privacy, title: String(localized: "Politika privatnosti"))
+            } label: {
+                Label("Politika privatnosti", systemImage: "hand.raised")
             }
 
             #if !targetEnvironment(macCatalyst)
