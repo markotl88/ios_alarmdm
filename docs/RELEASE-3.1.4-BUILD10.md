@@ -17,6 +17,8 @@ Logovi: /tmp/alarmdm-archive-3.1.4-build10.log, /tmp/alarmdm-build10-tests.log i
 
 ## Upload
 
-Upload je pokrenut, ali Apple prijava za release nalog vraća kod 1100: Your session has expired. Please log in. Potrebna je obnovljena prijava u Xcode Accounts pre potvrde uspešnog upload-a. Ovaj zapis ne potvrđuje upload, processing niti novu App Review prijavu.
+Upload je uspešno završen 2026-12-12 u 15:01 Europe/Stockholm. Xcode je potvrdio: Upload succeeded, Uploaded AlarmDM i EXPORT SUCCEEDED. App Store Connect je prijavio Uploaded package is processing. Završetak obrade i nova App Review prijava nisu potvrđeni.
+
+Početna upozorenja o isteklim sesijama starih Xcode naloga nisu blokirala završetak. Korisnik je potvrdio da je ispravan Apple nalog iosmarkostajic@gmail.com; ponovno prijavljivanje nije bilo potrebno za ovaj uspešan upload.
 
 Postojeća prijava build-a 9 nije menjana. Lokalni untracked Xcode Cloud manifest nije uključen u commit.
